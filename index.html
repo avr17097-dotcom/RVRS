@@ -1411,7 +1411,10 @@
       function pullBranchData(silent) {
         if (!state.user) return Promise.resolve();
         return runSync(function () {
-          return verifySession().then(flushPending).then(fetchBranches);
+          return verifySession().then(function () {
+            // A signed-out session keeps its queued changes on the device
+            return state.user ? flushPending().then(fetchBranches) : undefined;
+          });
         }).then(function () {
           if (!silent) showToast('تم تحديث بيانات السحابة');
         }).catch(function () {
@@ -1482,14 +1485,15 @@
         });
       }
 
-      function endSession(message) {
+      // keepNewer: automatic sign-out only; an explicit logout always clears the stored session
+      function endSession(message, keepNewer) {
         var user = state.user;
         state.user = null;
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         try {
           // Another tab may already hold a newer session for this user; keep that one
           var saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-          if (!saved || !user || String(saved.pin) === String(user.pin)) localStorage.removeItem(SESSION_KEY);
+          if (!keepNewer || !saved || !user || String(saved.pin) === String(user.pin)) localStorage.removeItem(SESSION_KEY);
         } catch (e) {}
         loginPin.value = '';
         accountsModal.classList.remove('open');
@@ -1507,11 +1511,15 @@
           if (state.user !== user || !list.length) return;
           var mine = list.find(function (a) { return a.email.toLowerCase() === user.email.toLowerCase(); });
           if (!mine || String(mine.pin) !== String(user.pin)) {
-            endSession('تم تغيير بيانات الحساب — سجل الدخول من جديد');
+            endSession('تم تغيير بيانات الحساب — سجل الدخول من جديد', true);
             return;
           }
           if (mine.role === user.role && mine.branchId === user.branchId && mine.name === user.name) return;
           state.user = mine;
+          if (mine.role !== 'ops') {
+            accountsModal.classList.remove('open');
+            accountsList.innerHTML = '';
+          }
           if (mine.role === 'staff' && mine.branchId) state.activeBranchId = mine.branchId;
           try { localStorage.setItem(SESSION_KEY, JSON.stringify(mine)); } catch (e) {}
           renderApp();
