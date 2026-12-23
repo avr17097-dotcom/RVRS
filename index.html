@@ -747,7 +747,10 @@
             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent-light)"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
             <span>لوحة الأوبريشن — اختر الفرع للمراجعة والأوديت</span>
           </div>
-          <button id="openAccountsBtn" type="button" class="ops-manage-btn">إدارة الإيميلات</button>
+          <div style="display:flex;gap:6px;">
+            <button id="openProductsBtn" type="button" class="ops-manage-btn">إضافة صنف</button>
+            <button id="openAccountsBtn" type="button" class="ops-manage-btn">إدارة الإيميلات</button>
+          </div>
         </div>
         <div id="opsBranchesGrid" class="branches-grid"></div>
       </section>
@@ -920,6 +923,37 @@
     </div>
   </div>
 
+  <!-- Bar Products Manager (Operations Only) -->
+  <div id="productsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="productsModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="productsModalTitle" class="modal-title">إضافة صنف لقائمة البار</h3>
+        <button id="closeProductsModalBtn" type="button" class="modal-close" aria-label="إغلاق">×</button>
+      </div>
+      <form id="productForm">
+        <div class="field-group">
+          <label for="newProductName" class="field-label">اسم الصنف</label>
+          <input id="newProductName" type="text" required maxlength="60" class="text-input" />
+        </div>
+        <div class="field-group">
+          <label for="newProductDays" class="field-label">مدة الصلاحية</label>
+          <select id="newProductDays" class="select-input">
+              <option value="1">1 يوم</option>
+              <option value="3">3 أيام</option>
+              <option value="5">5 أيام</option>
+              <option value="7">7 أيام</option>
+              <option value="14">14 يوم</option>
+              <option value="28">28 يوم</option>
+              <option value="30">30 يوم (شهر)</option>
+              <option value="90">3 شهور (90 يوم)</option>
+          </select>
+        </div>
+        <button type="submit" class="btn-primary">إضافة للقائمة</button>
+      </form>
+      <div id="customProductsList" class="acct-list"></div>
+    </div>
+  </div>
+
   <!-- Change own PIN (all users) -->
   <div id="pinModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
     <div class="modal-card">
@@ -956,6 +990,8 @@
       var DB_URL = 'https://rvrs-bar-default-rtdb.firebaseio.com';
       var PRODUCTS = [{"id": "p1", "name": "لبن جهينة كامل الدسم", "days": 1}, {"id": "p2", "name": "لبن جهينة خالي الدسم", "days": 1}, {"id": "p3", "name": "لبن خالي اللاكتوز", "days": 1}, {"id": "p4", "name": "لبن مكثف", "days": 3}, {"id": "p5", "name": "لبن لوز", "days": 5}, {"id": "p6", "name": "لبن جوز الهند", "days": 5}, {"id": "p7", "name": "لبن شوفان", "days": 5}, {"id": "p8", "name": "فراوله كراش استربيرج", "days": 28}, {"id": "p9", "name": "باشون كراش استربيرج", "days": 28}, {"id": "p10", "name": "خوخ بيورية مونين", "days": 28}, {"id": "p11", "name": "ليتشي مونين", "days": 28}, {"id": "p12", "name": "بريكس فانليا", "days": 28}, {"id": "p13", "name": "بريكس باتر", "days": 28}, {"id": "p14", "name": "فانيليا شوجر فري مونين", "days": 90}, {"id": "p15", "name": "كرمل شوجر فري مونين", "days": 90}, {"id": "p16", "name": "زبده فول سوداني", "days": 30}, {"id": "p17", "name": "بركس وايت صوص", "days": 28}, {"id": "p18", "name": "بريكس شيري", "days": 14}, {"id": "p19", "name": "ايس كريم سوفت", "days": 3}, {"id": "p20", "name": "خوخ سيرب مونين", "days": 90}, {"id": "p21", "name": "جراندين سيرب مونين", "days": 90}, {"id": "p22", "name": "بلو كراسو سيرب مونين", "days": 90}, {"id": "p23", "name": "راسبري سيرب مونين", "days": 90}, {"id": "p24", "name": "وايت صوص دافنجي", "days": 90}, {"id": "p25", "name": "سولتد كراميل", "days": 28}, {"id": "p26", "name": "بريكس عسل سيرب", "days": 28}, {"id": "p27", "name": "فراوله بيورية مونين", "days": 28}, {"id": "p28", "name": "سيرب قرفه", "days": 28}, {"id": "p29", "name": "شوكيلت صوص", "days": 7}, {"id": "p30", "name": "فستق صوص", "days": 7}, {"id": "p31", "name": "كارميل صوص", "days": 7}, {"id": "p32", "name": "ماتشا", "days": 30}, {"id": "p33", "name": "فانيليا بودر", "days": 30}, {"id": "p34", "name": "عصير جهينة برتقال", "days": 5}, {"id": "p35", "name": "عصير جهينة أناناس", "days": 5}, {"id": "p36", "name": "عصير جهينة مانجو", "days": 5}, {"id": "p37", "name": "عسل اسكويزر", "days": 5}, {"id": "p38", "name": "عسل برطمان", "days": 30}, {"id": "p39", "name": "عصير ليمون", "days": 3}, {"id": "p40", "name": "سليز ليمون", "days": 1}, {"id": "p41", "name": "شوكولاته بودر", "days": 30}, {"id": "p42", "name": "نعناع", "days": 1}, {"id": "p43", "name": "ماء جوز هند", "days": 3}, {"id": "p44", "name": "كريمه الخفق", "days": 3}];
 
+      var DURATIONS = [1, 3, 5, 7, 14, 28, 30, 90];
+
       var BRANCHES = [
         { id: 'newgiza_garden', name: 'New Giza Garden' },
         { id: 'newgiza_club',   name: 'New Giza Club' },
@@ -977,6 +1013,7 @@
       var SESSION_KEY = 'rvrs_session_v3';
       var CACHE_BRANCHES_KEY = 'rvrs_branches_cache_v3';
       var CACHE_ACCOUNTS_KEY = 'rvrs_accounts_cache_v3';
+      var CACHE_PRODUCTS_KEY = 'rvrs_products_cache_v1';
       var PENDING_KEY = 'rvrs_pending_ops_v1';
       var REQUEST_TIMEOUT_MS = 12000;
       var MAX_WRITE_ATTEMPTS = 6;
@@ -1071,6 +1108,7 @@
           sodic: []
         },
         auditChecked: {},
+        customProducts: [],
         baseDate: getTodayLocal(),
         baseDateIsAuto: true,
         selectedProductId: PRODUCTS[0] ? PRODUCTS[0].id : null,
@@ -1113,10 +1151,25 @@
         }
       } catch (e) {}
 
+      // Items added by operations, shown after the built-in list
+      function cleanProducts(list) {
+        return list.filter(function (p) {
+          return p && typeof p.id === 'string' && typeof p.name === 'string' && p.name && DURATIONS.indexOf(p.days) !== -1;
+        });
+      }
+
+      function getAllProducts() { return PRODUCTS.concat(state.customProducts); }
+
+      try {
+        var savedProducts = JSON.parse(localStorage.getItem(CACHE_PRODUCTS_KEY) || '[]');
+        if (Array.isArray(savedProducts)) state.customProducts = cleanProducts(savedProducts);
+      } catch (e) {}
+
       function saveLocalCaches() {
         try {
           localStorage.setItem(CACHE_BRANCHES_KEY, JSON.stringify(state.branchesData));
           localStorage.setItem(CACHE_ACCOUNTS_KEY, JSON.stringify(state.accounts));
+          localStorage.setItem(CACHE_PRODUCTS_KEY, JSON.stringify(state.customProducts));
         } catch (e) {}
       }
 
@@ -1182,6 +1235,15 @@
       var newAcctBranch = document.getElementById('newAcctBranch');
       var newAcctPin = document.getElementById('newAcctPin');
       var accountsList = document.getElementById('accountsList');
+
+      var openProductsBtn = document.getElementById('openProductsBtn');
+      var productsModal = document.getElementById('productsModal');
+      var closeProductsModalBtn = document.getElementById('closeProductsModalBtn');
+      var productForm = document.getElementById('productForm');
+      var newProductName = document.getElementById('newProductName');
+      var newProductDays = document.getElementById('newProductDays');
+      var customProductsList = document.getElementById('customProductsList');
+      var allFilterChip = document.querySelector('#durationFilterRow [data-filter="all"]');
 
       var changePinBtn = document.getElementById('changePinBtn');
       var pinModal = document.getElementById('pinModal');
@@ -1413,7 +1475,7 @@
         return runSync(function () {
           return verifySession().then(function () {
             // A signed-out session keeps its queued changes on the device
-            return state.user ? flushPending().then(fetchBranches) : undefined;
+            return state.user ? fetchProducts().then(flushPending).then(fetchBranches) : undefined;
           });
         }).then(function () {
           if (!silent) showToast('تم تحديث بيانات السحابة');
@@ -1497,6 +1559,7 @@
         } catch (e) {}
         loginPin.value = '';
         accountsModal.classList.remove('open');
+        productsModal.classList.remove('open');
         closePinModal();
         renderApp();
         if (message) showToast(message);
@@ -1519,11 +1582,75 @@
           if (mine.role !== 'ops') {
             accountsModal.classList.remove('open');
             accountsList.innerHTML = '';
+            productsModal.classList.remove('open');
           }
           if (mine.role === 'staff' && mine.branchId) state.activeBranchId = mine.branchId;
           try { localStorage.setItem(SESSION_KEY, JSON.stringify(mine)); } catch (e) {}
           renderApp();
         }).catch(function () {}); // offline: keep the session, branch sync reports the error
+      }
+
+      function isOps() { return Boolean(state.user && state.user.role === 'ops'); }
+
+      function setCustomProducts(list) {
+        state.customProducts = cleanProducts(list);
+        var stillThere = getAllProducts().some(function (p) { return p.id === state.selectedProductId; });
+        if (state.selectedProductId && !stillThere) {
+          state.selectedProductId = PRODUCTS[0].id;
+          state.selectedName = PRODUCTS[0].name;
+          state.days = PRODUCTS[0].days;
+        }
+        saveLocalCaches();
+        renderCustomProducts();
+      }
+
+      function fetchProducts() {
+        if (!state.user) return Promise.resolve();
+        return requestCloud('/rvrs_products.json').then(function (res) {
+          setCustomProducts(normalizeList(res.data));
+          renderApp();
+        }).catch(function () {}); // keep the cached list; branch sync reports the error
+      }
+
+      function renderCustomProducts() {
+        customProductsList.innerHTML = state.customProducts.map(function (p) {
+          return (
+            '<div class="acct-row">' +
+              '<div style="min-width:0;">' +
+                '<div style="font-size:13px;font-weight:800;">' + escapeHtml(p.name) + '</div>' +
+                '<div style="font-size:11px;color:var(--muted);margin-top:2px;">' + escapeHtml(getDurationLabel(p.days)) + '</div>' +
+              '</div>' +
+              '<button type="button" class="btn-done" data-del-product="' + escapeHtml(p.id) + '" style="color:var(--danger);">حذف</button>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      // `change` gets the cloud list and returns the new one, or undefined to leave it
+      function changeProducts(change, successMsg) {
+        if (!isOps()) return Promise.resolve(false);
+        var next;
+        return runSync(function () {
+          return updateCloud('/rvrs_products.json', function (data) {
+            var list = normalizeList(data);
+            next = change(list);
+            return next;
+          }).then(function (data) {
+            setCustomProducts(next === undefined ? normalizeList(data) : next);
+            renderApp();
+          });
+        }).then(function () {
+          if (next !== undefined) showToast(successMsg);
+          return next !== undefined;
+        }).catch(function () {
+          showToast('تعذر الحفظ على السحابة — لم تتغير قائمة الأصناف، حاول مرة أخرى');
+          return false;
+        });
+      }
+
+      function hasProductName(list, name) {
+        var wanted = normalizeArabic(name);
+        return PRODUCTS.concat(list).some(function (p) { return normalizeArabic(p.name) === wanted; });
       }
 
       function showPinError(message) {
@@ -1679,13 +1806,15 @@
 
       function renderProducts() {
         var q = normalizeArabic(state.searchQuery);
-        var filtered = PRODUCTS.filter(function (p) {
+        var products = getAllProducts();
+        var filtered = products.filter(function (p) {
           var mf = state.durationFilter === 'all' || String(p.days) === state.durationFilter;
           var mq = !q || normalizeArabic(p.name).indexOf(q) !== -1;
           return mf && mq;
         });
 
-        productsCountBadge.textContent = String(PRODUCTS.length);
+        productsCountBadge.textContent = String(products.length);
+        allFilterChip.textContent = 'الكل (' + products.length + ')';
 
         if (filtered.length === 0) {
           productsGrid.innerHTML = '<div class="empty-box" style="grid-column: 1 / -1;">مفيش صنف مطابق للبحث ده.</div>';
@@ -1702,7 +1831,7 @@
             ? '<span class="tracked-dot font-latin">● ' + escapeHtml(formatShortSlash(fromISODate(activeRec.expiryISO))) + '</span>'
             : '';
           return (
-            '<button type="button" class="product-btn' + (isSelected ? ' active' : '') + '" data-product-id="' + p.id + '">' +
+            '<button type="button" class="product-btn' + (isSelected ? ' active' : '') + '" data-product-id="' + escapeHtml(p.id) + '">' +
               '<div class="product-name">' + escapeHtml(p.name) + '</div>' +
               '<div class="product-foot">' +
                 '<span class="product-days">' + escapeHtml(getDurationLabel(p.days)) + '</span>' +
@@ -1907,6 +2036,42 @@
         }, 'تم حذف الحساب');
       });
 
+      // Add / remove bar products (Operations)
+      openProductsBtn.addEventListener('click', function () {
+        if (!isOps()) return;
+        renderCustomProducts();
+        productsModal.classList.add('open');
+      });
+      closeProductsModalBtn.addEventListener('click', function () { productsModal.classList.remove('open'); });
+      productsModal.addEventListener('click', function (e) {
+        if (e.target === productsModal) productsModal.classList.remove('open');
+      });
+
+      productForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var name = newProductName.value.replace(/\s+/g, ' ').trim();
+        var days = parseInt(newProductDays.value, 10);
+        if (!name || DURATIONS.indexOf(days) === -1) return;
+        if (hasProductName(state.customProducts, name)) return showToast('الصنف ده موجود بالفعل في القائمة');
+        var item = { id: 'c_' + Date.now() + '_' + Math.floor(Math.random() * 1000), name: name, days: days };
+        changeProducts(function (list) {
+          return hasProductName(list, name) ? undefined : list.concat([item]);
+        }, 'تمت إضافة «' + name + '» للقائمة').then(function (saved) {
+          if (saved) newProductName.value = '';
+        });
+      });
+
+      customProductsList.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-del-product]');
+        if (!btn) return;
+        var id = btn.getAttribute('data-del-product');
+        var item = state.customProducts.find(function (p) { return p.id === id; });
+        if (!item || !window.confirm('حذف «' + item.name + '» من قائمة الأصناف في كل الفروع؟')) return;
+        changeProducts(function (list) {
+          return list.filter(function (p) { return p.id !== id; });
+        }, 'تم حذف الصنف من القائمة');
+      });
+
       // Change own PIN
       function closePinModal() {
         pinForm.reset();
@@ -1950,7 +2115,7 @@
       productsGrid.addEventListener('click', function (e) {
         var btn = e.target.closest('.product-btn');
         if (!btn) return;
-        var prod = PRODUCTS.find(function (p) { return p.id === btn.getAttribute('data-product-id'); });
+        var prod = getAllProducts().find(function (p) { return p.id === btn.getAttribute('data-product-id'); });
         if (!prod) return;
         state.selectedProductId = prod.id;
         state.selectedName = prod.name;
