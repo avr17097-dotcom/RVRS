@@ -1,0 +1,1879 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#141413" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="RVRS Expiry" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <title>RVRS — نظام صلاحيات الفروع والأوبريشن</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23141413'/%3E%3Ctext x='50%25' y='55%25' dominant-baseline='middle' text-anchor='middle' fill='%23FF8A4C' font-family='system-ui,sans-serif' font-weight='900' font-size='18' letter-spacing='1'%3ERVRS%3C/text%3E%3C/svg%3E" />
+  <style>
+    :root {
+      --bg: #F5F3EE;
+      --surface: #FFFFFF;
+      --surface-soft: #FAF9F6;
+      --ink: #141413;
+      --muted: #6B6862;
+      --border: #E5E1D8;
+      --accent: #D96326;
+      --accent-light: #FF8A4C;
+      --accent-soft: #FDF1EA;
+      --accent-text: #B84B14;
+      --ok-bg: #ECFDF5;
+      --ok-text: #047857;
+      --ok-border: #A7F3D0;
+      --ok-dot: #10B981;
+      --warn-bg: #FFFBEB;
+      --warn-text: #B45309;
+      --warn-border: #FDE68A;
+      --danger: #DC2626;
+      --danger-soft: #FEF2F2;
+      --danger-border: #FECACA;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      color: var(--ink);
+      font-family: system-ui, -apple-system, 'Segoe UI', 'Noto Sans Arabic', Tahoma, Arial, sans-serif;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-font-smoothing: antialiased;
+      touch-action: manipulation;
+    }
+
+    button, input, select { touch-action: manipulation; font-family: inherit; }
+
+    .font-latin {
+      font-family: system-ui, -apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    .container {
+      max-width: 620px;
+      margin: 0 auto;
+      padding: 18px 14px 40px;
+    }
+
+    .hidden { display: none !important; }
+
+    .ios-preview-notice {
+      background: #FEF3C7;
+      border: 1px solid #F59E0B;
+      color: #92400E;
+      border-radius: 14px;
+      padding: 12px 14px;
+      margin-bottom: 14px;
+      font-size: 12px;
+      font-weight: 700;
+      line-height: 1.6;
+    }
+
+    /* Login Screen */
+    .login-wrap {
+      min-height: 85vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: 16px 0;
+    }
+
+    .login-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 26px 22px;
+      box-shadow: 0 12px 32px -12px rgba(20, 20, 19, 0.14);
+    }
+
+    .login-brand {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 22px;
+    }
+
+    .login-logo {
+      padding: 10px 22px;
+      border-radius: 16px;
+      background: var(--ink);
+      color: var(--accent-light);
+      font-weight: 900;
+      font-size: 22px;
+      letter-spacing: 0.2em;
+      margin-bottom: 10px;
+    }
+
+    .login-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 800;
+      color: var(--ink);
+    }
+
+    .login-sub {
+      margin: 5px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .field-group { margin-bottom: 13px; }
+    .field-label {
+      display: block;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--ink);
+      margin-bottom: 6px;
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      font-size: 13.5px;
+      padding: 11px 13px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--ink);
+      outline: none;
+    }
+
+    .text-input:focus, .select-input:focus {
+      background: #FFFFFF;
+      border-color: var(--accent);
+      box-shadow: 0 0 0 3px rgba(217, 99, 38, 0.14);
+    }
+
+    .login-submit {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      border: none;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 6px;
+    }
+    .login-submit:active { transform: scale(0.98); }
+
+    .login-error {
+      margin-top: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--danger-soft);
+      border: 1px solid var(--danger-border);
+      color: #B91C1C;
+      font-size: 12px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    .login-hint-box {
+      margin-top: 18px;
+      padding: 12px 14px;
+      border-radius: 14px;
+      background: var(--surface-soft);
+      border: 1px dashed var(--border);
+      font-size: 11.5px;
+      color: var(--muted);
+      line-height: 1.7;
+    }
+
+    .login-hint-box strong { color: var(--ink); }
+
+    .quick-fill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+
+    .quick-fill-btn {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 5px 9px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink);
+      cursor: pointer;
+    }
+
+    /* App Header */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .brand-group { display: flex; align-items: center; gap: 10px; min-width: 0; }
+
+    .brand-mark {
+      height: 40px;
+      padding: 0 11px;
+      border-radius: 12px;
+      background: var(--ink);
+      color: #FFFFFF;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 12px;
+      letter-spacing: 0.16em;
+      flex-shrink: 0;
+    }
+
+    .brand-title-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .brand-title { margin: 0; font-size: 18px; font-weight: 900; letter-spacing: 0.12em; color: var(--ink); }
+
+    .branch-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+
+    .ops-pill {
+      font-size: 11px;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--ink);
+      color: var(--accent-light);
+    }
+
+    .brand-sub { margin: 2px 0 0; font-size: 11px; color: var(--muted); }
+
+    .header-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .hdr-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 7px 10px;
+      border-radius: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      color: var(--ink);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .hdr-btn.danger { color: var(--danger); }
+
+    /* Operations Multi-Branch Overview */
+    .ops-panel {
+      background: var(--ink);
+      color: #FFFFFF;
+      border-radius: 20px;
+      padding: 15px;
+      margin-bottom: 14px;
+      box-shadow: 0 10px 24px -10px rgba(20, 20, 19, 0.35);
+    }
+
+    .ops-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .ops-title {
+      font-size: 13.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      color: #FFFFFF;
+    }
+
+    .ops-manage-btn {
+      padding: 6px 11px;
+      border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.1);
+      color: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .branches-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .branch-card-btn {
+      text-align: right;
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #FFFFFF;
+      border-radius: 14px;
+      padding: 11px 12px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+
+    .branch-card-btn.active {
+      background: #FFFFFF;
+      color: var(--ink);
+      border-color: #FFFFFF;
+    }
+
+    .branch-card-name {
+      font-size: 13px;
+      font-weight: 800;
+      margin-bottom: 6px;
+    }
+
+    .branch-card-stats {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    .b-stat-count { opacity: 0.8; }
+    .b-stat-due {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: #DC2626;
+      color: #FFFFFF;
+    }
+    .b-stat-ok {
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: rgba(16, 185, 129, 0.2);
+      color: #34D399;
+    }
+    .branch-card-btn.active .b-stat-ok {
+      background: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    /* Daily Due Alert Panel */
+    .due-panel {
+      border-radius: 18px;
+      padding: 14px 15px;
+      margin-bottom: 14px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+    }
+    .due-panel.has-alerts { background: var(--danger-soft); border-color: var(--danger-border); }
+    .due-panel.all-clear { background: var(--ok-bg); border-color: var(--ok-border); padding: 11px 14px; }
+
+    .due-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .due-title-wrap { display: flex; align-items: center; gap: 7px; font-size: 13px; font-weight: 800; }
+    .due-panel.has-alerts .due-title-wrap { color: #991B1B; }
+    .due-panel.all-clear .due-title-wrap { color: var(--ok-text); font-size: 12px; }
+
+    .due-head-actions { display: flex; align-items: center; gap: 6px; }
+
+    .due-share-btn {
+      padding: 6px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--danger-border);
+      background: #FFFFFF;
+      color: #991B1B;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .refresh-cloud-btn {
+      padding: 5px 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--ink);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .due-list { display: flex; flex-direction: column; gap: 8px; margin-top: 11px; }
+
+    .due-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--danger-border);
+      border-radius: 12px;
+      padding: 10px 12px;
+    }
+
+    .due-item-info { min-width: 0; }
+    .due-item-name { font-size: 13.5px; font-weight: 800; color: var(--ink); }
+    .due-item-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 3px; font-size: 11px; color: var(--muted); }
+
+    .status-chip {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 7px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+    }
+    .status-overdue { background: #FEE2E2; color: #B91C1C; }
+    .status-today { background: #FFEDD5; color: #C2410C; }
+    .status-tomorrow { background: var(--warn-bg); color: var(--warn-text); border: 1px solid var(--warn-border); }
+    .status-ok { background: var(--ok-bg); color: var(--ok-text); }
+
+    .due-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+    .btn-renew {
+      padding: 7px 10px;
+      border-radius: 9px;
+      border: none;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn-done {
+      padding: 7px 9px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--surface-soft);
+      color: var(--muted);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Audit Checkbox */
+    .audit-check {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      margin-top: 6px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--ok-text);
+      cursor: pointer;
+    }
+    .audit-check input { width: 15px; height: 15px; accent-color: #059669; cursor: pointer; }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 18px;
+      padding: 14px 15px;
+      margin-bottom: 14px;
+      box-shadow: 0 1px 3px rgba(20, 20, 19, 0.04);
+    }
+
+    .date-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+    .date-info { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .icon-box { width: 38px; height: 38px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .date-meta { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .date-label { font-size: 11.5px; font-weight: 700; color: var(--muted); }
+    .auto-badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 700; padding: 2px 7px; border-radius: 999px; background: var(--ok-bg); color: var(--ok-text); border: 1px solid var(--ok-border); }
+    .auto-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--ok-dot); }
+    .date-full { font-size: 15.5px; font-weight: 800; color: var(--ink); margin-top: 2px; }
+    .date-controls { display: flex; align-items: center; gap: 7px; flex-wrap: wrap; }
+    .month-pill { font-size: 11.5px; font-weight: 700; padding: 5px 9px; border-radius: 9px; background: #F1EFEA; color: #44403C; white-space: nowrap; }
+    .date-input { font-family: system-ui, -apple-system, sans-serif; font-size: 12px; font-weight: 600; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 9px; padding: 5px 9px; color: #44403C; outline: none; }
+
+    /* Result Card */
+    .result-card {
+      position: relative;
+      background: var(--ink);
+      color: #FFFFFF;
+      border-radius: 22px;
+      padding: 18px;
+      margin-bottom: 14px;
+      box-shadow: 0 12px 28px -10px rgba(20, 20, 19, 0.35);
+      overflow: hidden;
+    }
+
+    .result-glow {
+      position: absolute;
+      top: -60px;
+      left: -60px;
+      width: 180px;
+      height: 180px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(217, 99, 38, 0.36) 0%, rgba(217, 99, 38, 0) 70%);
+      pointer-events: none;
+    }
+
+    .result-inner { position: relative; z-index: 1; }
+    .result-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-bottom: 12px; border-bottom: 1px solid rgba(255, 255, 255, 0.12); }
+    .result-brand { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .result-stamp { font-weight: 900; font-size: 10.5px; letter-spacing: 0.18em; padding: 3px 8px; border-radius: 6px; background: rgba(255, 255, 255, 0.12); color: #FFFFFF; flex-shrink: 0; }
+    .result-item-name { font-size: 13.5px; font-weight: 800; color: #FFFFFF; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .duration-badge { font-size: 11.5px; font-weight: 700; padding: 4px 10px; border-radius: 999px; background: var(--accent); color: #FFFFFF; flex-shrink: 0; }
+    .result-center { text-align: center; padding: 15px 0 13px; }
+    .result-kicker { font-size: 11.5px; font-weight: 600; color: #A8A29E; margin-bottom: 3px; }
+    .result-arabic { font-size: 19.5px; font-weight: 800; color: #FFFFFF; margin-bottom: 6px; }
+    .result-numeric { font-size: 36px; font-weight: 900; letter-spacing: 0.06em; color: var(--accent-light); font-variant-numeric: tabular-nums; line-height: 1.1; }
+    .result-cal-line { margin-top: 9px; font-size: 11.5px; color: #D6D3CD; }
+    .result-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: 13px; padding-top: 12px; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+
+    .track-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: none;
+      background: var(--accent);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .copy-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 11px 14px;
+      border-radius: 12px;
+      border: none;
+      background: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Tabs */
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: #EAE6DC;
+      padding: 5px;
+      border-radius: 15px;
+      margin-bottom: 14px;
+    }
+
+    .tab-btn {
+      border: none;
+      background: transparent;
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 800;
+      padding: 10px 6px;
+      border-radius: 11px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+    .tab-btn.active { background: #FFFFFF; color: var(--ink); box-shadow: 0 2px 6px rgba(20, 20, 19, 0.08); }
+    .tab-count { font-size: 10.5px; font-weight: 800; padding: 1px 6px; border-radius: 999px; background: #F1EFEA; color: var(--ink); }
+    .tab-count.alert { background: var(--danger); color: #FFFFFF; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+
+    /* Search & Filter */
+    .search-wrap { position: relative; margin-bottom: 10px; }
+    .search-input { width: 100%; font-size: 13.5px; padding: 11px 38px 11px 14px; border-radius: 13px; border: 1px solid var(--border); background: var(--surface-soft); color: var(--ink); outline: none; }
+    .search-input:focus { background: #FFFFFF; border-color: var(--accent); }
+    .search-icon { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); color: var(--muted); pointer-events: none; }
+
+    .filter-row { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 6px; margin-bottom: 10px; scrollbar-width: none; }
+    .filter-row::-webkit-scrollbar { display: none; }
+    .filter-chip { border: 1px solid var(--border); background: var(--surface-soft); color: var(--muted); font-size: 11.5px; font-weight: 700; padding: 6px 11px; border-radius: 999px; cursor: pointer; white-space: nowrap; flex-shrink: 0; }
+    .filter-chip.active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+
+    .products-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .product-btn { text-align: right; border: 1px solid var(--border); border-radius: 14px; background: var(--surface-soft); padding: 11px 12px; cursor: pointer; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .product-btn.active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+    .product-name { font-size: 13px; font-weight: 800; line-height: 1.35; color: var(--ink); }
+    .product-btn.active .product-name { color: #FFFFFF; }
+    .product-foot { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+    .product-days { font-size: 11px; font-weight: 700; padding: 2px 8px; border-radius: 7px; background: var(--accent-soft); color: var(--accent-text); }
+    .product-btn.active .product-days { background: var(--accent); color: #FFFFFF; }
+    .tracked-dot { font-size: 10px; font-weight: 700; color: var(--ok-text); }
+    .product-btn.active .tracked-dot { color: #6EE7B7; }
+
+    .preset-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
+    .preset-btn { border: 1px solid var(--border); border-radius: 15px; background: var(--surface-soft); color: var(--ink); padding: 13px 6px; text-align: center; cursor: pointer; }
+    .preset-num { font-size: 20px; font-weight: 900; line-height: 1.15; }
+    .preset-sub { font-size: 11.5px; font-weight: 700; color: var(--muted); margin-top: 3px; }
+    .preset-btn.active { background: var(--ink); color: #FFFFFF; border-color: var(--ink); }
+    .preset-btn.active .preset-sub { color: #D4D1CA; }
+
+    .tracked-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 10px; flex-wrap: wrap; }
+    .tracked-list { display: flex; flex-direction: column; gap: 9px; }
+    .tracked-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; border-radius: 14px; background: var(--surface-soft); border: 1px solid var(--border); }
+    .tracked-item.is-overdue { background: var(--danger-soft); border-color: var(--danger-border); }
+    .tracked-item.is-today { background: var(--accent-soft); border-color: #FDBA74; }
+
+    .empty-box { text-align: center; padding: 20px 14px; font-size: 12.5px; color: var(--muted); background: var(--surface-soft); border-radius: 14px; border: 1px dashed var(--border); line-height: 1.6; }
+    .clear-btn { display: none; background: none; border: none; color: var(--danger); font-size: 12px; font-weight: 700; cursor: pointer; }
+    .clear-btn.visible { display: inline-block; }
+
+    /* Modal (Accounts Manager for Ops) */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(20, 20, 19, 0.58);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+      z-index: 80;
+    }
+    .modal-backdrop.open { display: flex; }
+
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: #FFFFFF;
+      border-radius: 20px;
+      padding: 18px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.3);
+    }
+
+    .modal-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+    .modal-title { margin: 0; font-size: 15.5px; font-weight: 800; color: var(--ink); }
+    .modal-close { width: 32px; height: 32px; border-radius: 9px; border: 1px solid var(--border); background: var(--surface-soft); font-size: 17px; font-weight: 700; cursor: pointer; }
+
+    .acct-form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 10px; }
+    .acct-list { display: flex; flex-direction: column; gap: 7px; margin-top: 12px; }
+    .acct-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 10px 12px;
+      border-radius: 12px;
+      background: var(--surface-soft);
+      border: 1px solid var(--border);
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 10px 14px;
+      border-radius: 11px;
+      border: none;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 13px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+
+    .footer { text-align: center; margin-top: 16px; font-size: 11px; color: var(--muted); }
+    .footer strong { color: var(--ink); letter-spacing: 0.14em; }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      pointer-events: none;
+      z-index: 95;
+      padding: 11px 18px;
+      border-radius: 12px;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-size: 12.5px;
+      font-weight: 700;
+      box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      max-width: 90vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+    @media (max-width: 440px) {
+      .preset-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .acct-form-grid { grid-template-columns: 1fr; }
+      .result-numeric { font-size: 31px; }
+      .result-arabic { font-size: 18px; }
+      .result-actions { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div id="iosPreviewNotice" class="ios-preview-notice">
+      تنبيه لمستخدمي الآيفون: معاينة ملفات الواتساب على الآيفون توقف تشغيل الأزرار تلقائياً. افتح التطبيق من رابط الويب في Safari ليشتغل بكامل مميزاته.
+    </div>
+
+    <!-- ==================== LOGIN SCREEN ==================== -->
+    <div id="loginScreen" class="login-wrap">
+      <div class="login-card">
+        <div class="login-brand">
+          <div class="login-logo font-latin">RVRS</div>
+          <h1 class="login-title">تسجيل الدخول لنظام الصلاحيات</h1>
+          <p class="login-sub">ادخل بإيميل الفرع أو إيميل الأوبريشن للمتابعة</p>
+        </div>
+
+        <form id="loginForm">
+          <div class="field-group">
+            <label for="loginEmail" class="field-label">البريد الإلكتروني</label>
+            <input id="loginEmail" type="email" dir="ltr" required class="text-input font-latin" placeholder="example@rvrs.com" autocomplete="username" />
+          </div>
+          <div class="field-group">
+            <label for="loginPin" class="field-label">الرقم السري (PIN)</label>
+            <input id="loginPin" type="password" dir="ltr" required class="text-input font-latin" placeholder="••••" autocomplete="current-password" />
+          </div>
+          <button type="submit" class="login-submit">دخول</button>
+          <div id="loginError" class="login-error hidden"></div>
+        </form>
+
+        <div class="login-hint-box">
+          <strong>الحسابات الجاهزة للبداية (يمكن للأوبريشن تعديلها أو إضافة إيميلات جديدة من جوه التطبيق):</strong>
+          <div class="quick-fill-row">
+            <button type="button" class="quick-fill-btn" data-fill-email="ops@rvrs.com" data-fill-pin="1234">أوبريشن (كل الفروع)</button>
+            <button type="button" class="quick-fill-btn" data-fill-email="garden@rvrs.com" data-fill-pin="1111">نيو جيزة جاردن</button>
+            <button type="button" class="quick-fill-btn" data-fill-email="club@rvrs.com" data-fill-pin="2222">نيو جيزة كلوب</button>
+            <button type="button" class="quick-fill-btn" data-fill-email="uni@rvrs.com" data-fill-pin="3333">نيو جيزة جامعة</button>
+            <button type="button" class="quick-fill-btn" data-fill-email="sodic@rvrs.com" data-fill-pin="4444">سوديك</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MAIN APP ==================== -->
+    <div id="appScreen" class="hidden">
+      <!-- Header -->
+      <header class="header">
+        <div class="brand-group">
+          <div class="brand-mark font-latin">RVRS</div>
+          <div>
+            <div class="brand-title-row">
+              <h1 class="brand-title font-latin">RVRS</h1>
+              <span id="roleBranchBadge" class="branch-pill">—</span>
+            </div>
+            <p id="loggedUserSub" class="brand-sub">—</p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <button id="resetTodayBtn" type="button" class="hdr-btn hidden">اليوم</button>
+          <button id="logoutBtn" type="button" class="hdr-btn danger">خروج</button>
+        </div>
+      </header>
+
+      <!-- Operations Manager Multi-Branch Switcher (Visible ONLY to Operations) -->
+      <section id="opsPanel" class="ops-panel hidden">
+        <div class="ops-head">
+          <div class="ops-title">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="color:var(--accent-light)"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>لوحة الأوبريشن — اختر الفرع للمراجعة والأوديت</span>
+          </div>
+          <button id="openAccountsBtn" type="button" class="ops-manage-btn">إدارة الإيميلات</button>
+        </div>
+        <div id="opsBranchesGrid" class="branches-grid"></div>
+      </section>
+
+      <!-- Automatic Daily Replacement Alert Panel (For Active Branch) -->
+      <section id="duePanel" class="due-panel all-clear">
+        <div class="due-head">
+          <div id="dueTitleWrap" class="due-title-wrap"></div>
+          <div class="due-head-actions">
+            <button id="refreshCloudBtn" type="button" class="refresh-cloud-btn">تحديث</button>
+            <button id="shareDueBtn" type="button" class="due-share-btn hidden">نسخ قائمة اليوم</button>
+          </div>
+        </div>
+        <div id="dueList" class="due-list hidden"></div>
+      </section>
+
+      <!-- Today / Base Date Bar -->
+      <section class="card">
+        <div class="date-row">
+          <div class="date-info">
+            <div class="icon-box" aria-hidden="true">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="18" height="18" x="3" y="4" rx="2" ry="2"/><line x1="16" x2="16" y1="2" y2="6"/><line x1="8" x2="8" y1="2" y2="6"/><line x1="3" x2="21" y1="10" y2="10"/></svg>
+            </div>
+            <div>
+              <div class="date-meta">
+                <span id="baseDateLabel" class="date-label">تاريخ اليوم (تلقائي)</span>
+                <span id="todayBadge" class="auto-badge">
+                  <span class="auto-dot"></span>
+                  مضبوط تلقائياً
+                </span>
+              </div>
+              <div id="baseDateFull" class="date-full">—</div>
+            </div>
+          </div>
+
+          <div class="date-controls">
+            <span id="monthDaysPill" class="month-pill">—</span>
+            <input id="baseDateInput" type="date" aria-label="تغيير تاريخ البداية" class="date-input" />
+          </div>
+        </div>
+      </section>
+
+      <!-- Main Result Sticker Card -->
+      <section id="resultCard" class="result-card">
+        <div class="result-glow"></div>
+        <div class="result-inner">
+          <div class="result-top">
+            <div class="result-brand">
+              <span id="resultBranchStamp" class="result-stamp">فرع</span>
+              <span id="selectedProductLabel" class="result-item-name">لبن جهينة كامل الدسم</span>
+            </div>
+            <span id="durationTag" class="duration-badge">+1 يوم</span>
+          </div>
+
+          <div class="result-center">
+            <div class="result-kicker">ينتهي يوم</div>
+            <div id="expiryWeekdayAndArabic" class="result-arabic">—</div>
+            <div id="expiryNumeric" dir="ltr" class="result-numeric font-latin">-- / -- / ----</div>
+            <div id="calendarExplanation" class="result-cal-line">—</div>
+          </div>
+
+          <div class="result-actions">
+            <button id="trackSelectedBtn" type="button" class="track-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+              <span id="trackBtnLabel">تسجيل للفرع وتفعيل التنبيه</span>
+            </button>
+            <button id="copyResultBtn" type="button" class="copy-btn">نسخ</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Navigation Tabs -->
+      <nav class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" data-tab="products">
+          <span>أصناف البار</span>
+          <span id="productsCountBadge" class="tab-count font-latin">44</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="durations">
+          <span>المدد السريعة</span>
+          <span class="tab-count font-latin">8</span>
+        </button>
+        <button type="button" class="tab-btn" data-tab="tracked">
+          <span>مسجل بالفرع</span>
+          <span id="trackedCountBadge" class="tab-count font-latin">0</span>
+        </button>
+      </nav>
+
+      <!-- TAB 1: 44 Products -->
+      <section id="tab-products" class="tab-panel active card">
+        <div class="search-wrap">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+          <input id="productSearchInput" type="search" class="search-input" placeholder="ابحث عن صنف... (مثلاً: لبن، مونين، صوص، عصير)" />
+        </div>
+
+        <div id="durationFilterRow" class="filter-row">
+          <button type="button" class="filter-chip active" data-filter="all">الكل (44)</button>
+          <button type="button" class="filter-chip" data-filter="1">1 يوم</button>
+          <button type="button" class="filter-chip" data-filter="3">3 أيام</button>
+          <button type="button" class="filter-chip" data-filter="5">5 أيام</button>
+          <button type="button" class="filter-chip" data-filter="7">7 أيام</button>
+          <button type="button" class="filter-chip" data-filter="14">14 يوم</button>
+          <button type="button" class="filter-chip" data-filter="28">28 يوم</button>
+          <button type="button" class="filter-chip" data-filter="30">30 يوم</button>
+          <button type="button" class="filter-chip" data-filter="90">3 شهور</button>
+        </div>
+
+        <div id="productsGrid" class="products-grid"></div>
+      </section>
+
+      <!-- TAB 2: Quick 8 Durations -->
+      <section id="tab-durations" class="tab-panel card">
+        <div id="presetGrid" class="preset-grid">
+          <button type="button" data-days="1" class="preset-btn"><div class="preset-num font-latin">1</div><div class="preset-sub">يوم</div></button>
+          <button type="button" data-days="3" class="preset-btn"><div class="preset-num font-latin">3</div><div class="preset-sub">أيام</div></button>
+          <button type="button" data-days="5" class="preset-btn"><div class="preset-num font-latin">5</div><div class="preset-sub">أيام</div></button>
+          <button type="button" data-days="7" class="preset-btn"><div class="preset-num font-latin">7</div><div class="preset-sub">أيام</div></button>
+          <button type="button" data-days="14" class="preset-btn"><div class="preset-num font-latin">14</div><div class="preset-sub">يوم</div></button>
+          <button type="button" data-days="28" class="preset-btn"><div class="preset-num font-latin">28</div><div class="preset-sub">يوم</div></button>
+          <button type="button" data-days="30" class="preset-btn"><div class="preset-num font-latin">30</div><div class="preset-sub">يوم (شهر)</div></button>
+          <button type="button" data-days="90" class="preset-btn"><div class="preset-num font-latin">3</div><div class="preset-sub">شهور (90 يوم)</div></button>
+        </div>
+        <input id="customItemNameInput" type="text" class="text-input" placeholder="اكتب اسم صنف إضافي (اختياري) قبل التسجيل..." />
+      </section>
+
+      <!-- TAB 3: Tracked Items for Active Branch -->
+      <section id="tab-tracked" class="tab-panel card">
+        <div class="tracked-toolbar">
+          <div id="trackedTabTitle" style="font-size:13.5px;font-weight:800;">الأصناف المسجلة</div>
+          <button id="clearTrackedBtn" type="button" class="clear-btn">مسح الكل</button>
+        </div>
+        <div id="trackedList" class="tracked-list"></div>
+      </section>
+
+      <footer class="footer">
+        <strong class="font-latin">RVRS</strong> • نظام صلاحيات الفروع المتزامن
+      </footer>
+    </div>
+  </div>
+
+  <!-- Accounts Manager Modal (Operations Only) -->
+  <div id="accountsModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="acctModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="acctModalTitle" class="modal-title">إدارة إيميلات الفروع والأوبريشن</h3>
+        <button id="closeAccountsModalBtn" type="button" class="modal-close" aria-label="إغلاق">×</button>
+      </div>
+
+      <form id="addAccountForm">
+        <div class="acct-form-grid">
+          <input id="newAcctEmail" type="email" dir="ltr" required class="text-input font-latin" placeholder="email@rvrs.com" />
+          <input id="newAcctName" type="text" required class="text-input" placeholder="الاسم (مثلاً: أحمد - بار)" />
+          <select id="newAcctRole" class="select-input">
+            <option value="staff">ستاف فرع (فرع واحد فقط)</option>
+            <option value="ops">أوبريشن مانجر (كل الفروع)</option>
+          </select>
+          <select id="newAcctBranch" class="select-input">
+            <option value="newgiza_garden">نيو جيزة جاردن</option>
+            <option value="newgiza_club">نيو جيزة كلوب</option>
+            <option value="newgiza_uni">نيو جيزة جامعة</option>
+            <option value="sodic">سوديك</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:8px;margin-bottom:8px;">
+          <input id="newAcctPin" type="text" dir="ltr" required class="text-input font-latin" placeholder="الرقم السري (مثلاً: 1234)" style="flex:1;" />
+          <button type="submit" class="btn-primary" style="width:auto;padding:10px 18px;">إضافة حساب</button>
+        </div>
+      </form>
+
+      <div id="accountsList" class="acct-list"></div>
+    </div>
+  </div>
+
+  <div id="toast" role="status" aria-live="polite" class="toast"></div>
+
+  <script>
+    (function () {
+      var iosNotice = document.getElementById('iosPreviewNotice');
+      if (iosNotice) iosNotice.style.display = 'none';
+
+      var DB_URL = 'https://rvrs-bar-default-rtdb.firebaseio.com';
+      var PRODUCTS = [{"id": "p1", "name": "لبن جهينة كامل الدسم", "days": 1}, {"id": "p2", "name": "لبن جهينة خالي الدسم", "days": 1}, {"id": "p3", "name": "لبن خالي اللاكتوز", "days": 1}, {"id": "p4", "name": "لبن مكثف", "days": 3}, {"id": "p5", "name": "لبن لوز", "days": 5}, {"id": "p6", "name": "لبن جوز الهند", "days": 5}, {"id": "p7", "name": "لبن شوفان", "days": 5}, {"id": "p8", "name": "فراوله كراش استربيرج", "days": 28}, {"id": "p9", "name": "باشون كراش استربيرج", "days": 28}, {"id": "p10", "name": "خوخ بيورية مونين", "days": 28}, {"id": "p11", "name": "ليتشي مونين", "days": 28}, {"id": "p12", "name": "بريكس فانليا", "days": 28}, {"id": "p13", "name": "بريكس باتر", "days": 28}, {"id": "p14", "name": "فانيليا شوجر فري مونين", "days": 90}, {"id": "p15", "name": "كرمل شوجر فري مونين", "days": 90}, {"id": "p16", "name": "زبده فول سوداني", "days": 30}, {"id": "p17", "name": "بركس وايت صوص", "days": 28}, {"id": "p18", "name": "بريكس شيري", "days": 14}, {"id": "p19", "name": "ايس كريم سوفت", "days": 3}, {"id": "p20", "name": "خوخ سيرب مونين", "days": 90}, {"id": "p21", "name": "جراندين سيرب مونين", "days": 90}, {"id": "p22", "name": "بلو كراسو سيرب مونين", "days": 90}, {"id": "p23", "name": "راسبري سيرب مونين", "days": 90}, {"id": "p24", "name": "وايت صوص دافنجي", "days": 90}, {"id": "p25", "name": "سولتد كراميل", "days": 28}, {"id": "p26", "name": "بريكس عسل سيرب", "days": 28}, {"id": "p27", "name": "فراوله بيورية مونين", "days": 28}, {"id": "p28", "name": "سيرب قرفه", "days": 28}, {"id": "p29", "name": "شوكيلت صوص", "days": 7}, {"id": "p30", "name": "فستق صوص", "days": 7}, {"id": "p31", "name": "كارميل صوص", "days": 7}, {"id": "p32", "name": "ماتشا", "days": 30}, {"id": "p33", "name": "فانيليا بودر", "days": 30}, {"id": "p34", "name": "عصير جهينة برتقال", "days": 5}, {"id": "p35", "name": "عصير جهينة أناناس", "days": 5}, {"id": "p36", "name": "عصير جهينة مانجو", "days": 5}, {"id": "p37", "name": "عسل اسكويزر", "days": 5}, {"id": "p38", "name": "عسل برطمان", "days": 30}, {"id": "p39", "name": "عصير ليمون", "days": 3}, {"id": "p40", "name": "سليز ليمون", "days": 1}, {"id": "p41", "name": "شوكولاته بودر", "days": 30}, {"id": "p42", "name": "نعناع", "days": 1}, {"id": "p43", "name": "ماء جوز هند", "days": 3}, {"id": "p44", "name": "كريمه الخفق", "days": 3}];
+
+      var BRANCHES = [
+        { id: 'newgiza_garden', name: 'نيو جيزة جاردن' },
+        { id: 'newgiza_club',   name: 'نيو جيزة كلوب' },
+        { id: 'newgiza_uni',    name: 'نيو جيزة جامعة' },
+        { id: 'sodic',          name: 'سوديك' }
+      ];
+
+      var DEFAULT_ACCOUNTS = [
+        { email: 'ops@rvrs.com',    pin: '1234', name: 'أوبريشن مانجر',     role: 'ops',   branchId: null },
+        { email: 'garden@rvrs.com', pin: '1111', name: 'فرع نيو جيزة جاردن', role: 'staff', branchId: 'newgiza_garden' },
+        { email: 'club@rvrs.com',   pin: '2222', name: 'فرع نيو جيزة كلوب',  role: 'staff', branchId: 'newgiza_club' },
+        { email: 'uni@rvrs.com',    pin: '3333', name: 'فرع نيو جيزة جامعة', role: 'staff', branchId: 'newgiza_uni' },
+        { email: 'sodic@rvrs.com',  pin: '4444', name: 'فرع سوديك',          role: 'staff', branchId: 'sodic' }
+      ];
+
+      var MONTHS_AR = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+      var WEEKDAYS_AR = ['الأحد','الاثنين','الثلاثاء','الأربعاء','الخميس','الجمعة','السبت'];
+
+      var SESSION_KEY = 'rvrs_session_v3';
+      var CACHE_BRANCHES_KEY = 'rvrs_branches_cache_v3';
+      var CACHE_ACCOUNTS_KEY = 'rvrs_accounts_cache_v3';
+
+      function getTodayLocal() {
+        var now = new Date();
+        return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      }
+
+      function toISODate(d) {
+        return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      }
+
+      function fromISODate(str) {
+        var parts = String(str || '').split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return getTodayLocal();
+        return new Date(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function getDaysInMonth(y, m) { return new Date(y, m + 1, 0).getDate(); }
+      function addDays(base, days) { return new Date(base.getFullYear(), base.getMonth(), base.getDate() + days); }
+
+      function diffDays(a, b) {
+        var utcA = Date.UTC(a.getFullYear(), a.getMonth(), a.getDate());
+        var utcB = Date.UTC(b.getFullYear(), b.getMonth(), b.getDate());
+        return Math.round((utcA - utcB) / 86400000);
+      }
+
+      function formatArabicFull(d) {
+        return WEEKDAYS_AR[d.getDay()] + '، ' + d.getDate() + ' ' + MONTHS_AR[d.getMonth()] + ' ' + d.getFullYear();
+      }
+
+      function formatNumeric(d) {
+        return String(d.getDate()).padStart(2, '0') + ' / ' + String(d.getMonth() + 1).padStart(2, '0') + ' / ' + d.getFullYear();
+      }
+
+      function formatShortSlash(d) {
+        return String(d.getDate()).padStart(2, '0') + '/' + String(d.getMonth() + 1).padStart(2, '0') + '/' + d.getFullYear();
+      }
+
+      function getDurationLabel(days) {
+        if (days === 1) return '1 يوم';
+        if (days === 3) return '3 أيام';
+        if (days === 5) return '5 أيام';
+        if (days === 7) return '7 أيام';
+        if (days === 14) return '14 يوم';
+        if (days === 28) return '28 يوم';
+        if (days === 30) return '30 يوم (شهر)';
+        if (days === 90) return '3 شهور (90 يوم)';
+        return days + ' يوم';
+      }
+
+      function getBranchName(id) {
+        var b = BRANCHES.find(function (x) { return x.id === id; });
+        return b ? b.name : 'الفرع';
+      }
+
+      function normalizeArabic(text) {
+        return String(text || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+      }
+
+      function escapeHtml(str) {
+        return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function buildCalendarExplanation(start, end, days) {
+        var sm = MONTHS_AR[start.getMonth()];
+        var sd = getDaysInMonth(start.getFullYear(), start.getMonth());
+        if (start.getMonth() === end.getMonth() && start.getFullYear() === end.getFullYear()) {
+          return 'محسوبة داخل شهر ' + sm + ' (' + sd + ' يوم) بإضافة ' + days + ' يوم.';
+        }
+        var list = [];
+        var cy = start.getFullYear(), cm = start.getMonth();
+        while (cy < end.getFullYear() || (cy === end.getFullYear() && cm <= end.getMonth())) {
+          list.push(MONTHS_AR[cm] + ' (' + getDaysInMonth(cy, cm) + ' يوم)');
+          cm++;
+          if (cm > 11) { cm = 0; cy++; }
+          if (list.length > 4) break;
+        }
+        return 'حسب التقويم: ' + list.join(' ← ');
+      }
+
+      // App State
+      var state = {
+        user: null,
+        accounts: DEFAULT_ACCOUNTS.slice(),
+        activeBranchId: 'newgiza_garden',
+        branchesData: {
+          newgiza_garden: [],
+          newgiza_club: [],
+          newgiza_uni: [],
+          sodic: []
+        },
+        auditChecked: {},
+        baseDate: getTodayLocal(),
+        selectedProductId: PRODUCTS[0] ? PRODUCTS[0].id : null,
+        selectedName: PRODUCTS[0] ? PRODUCTS[0].name : 'صلاحية سريعة',
+        days: PRODUCTS[0] ? PRODUCTS[0].days : 1,
+        activeTab: 'products',
+        searchQuery: '',
+        durationFilter: 'all'
+      };
+
+      // Load local caches safely
+      try {
+        var savedAccts = localStorage.getItem(CACHE_ACCOUNTS_KEY);
+        if (savedAccts) {
+          var pa = JSON.parse(savedAccts);
+          if (Array.isArray(pa) && pa.length) state.accounts = pa;
+        }
+      } catch (e) {}
+
+      try {
+        var savedBranches = localStorage.getItem(CACHE_BRANCHES_KEY);
+        if (savedBranches) {
+          var pb = JSON.parse(savedBranches);
+          if (pb && typeof pb === 'object') {
+            BRANCHES.forEach(function (b) {
+              if (Array.isArray(pb[b.id])) state.branchesData[b.id] = pb[b.id];
+            });
+          }
+        }
+      } catch (e) {}
+
+      try {
+        var savedSession = localStorage.getItem(SESSION_KEY);
+        if (savedSession) {
+          var su = JSON.parse(savedSession);
+          if (su && su.email && su.role) {
+            state.user = su;
+            state.activeBranchId = su.role === 'staff' && su.branchId ? su.branchId : 'newgiza_garden';
+          }
+        }
+      } catch (e) {}
+
+      function saveLocalCaches() {
+        try {
+          localStorage.setItem(CACHE_BRANCHES_KEY, JSON.stringify(state.branchesData));
+          localStorage.setItem(CACHE_ACCOUNTS_KEY, JSON.stringify(state.accounts));
+        } catch (e) {}
+      }
+
+      // DOM elements
+      var loginScreen = document.getElementById('loginScreen');
+      var appScreen = document.getElementById('appScreen');
+      var loginForm = document.getElementById('loginForm');
+      var loginEmail = document.getElementById('loginEmail');
+      var loginPin = document.getElementById('loginPin');
+      var loginError = document.getElementById('loginError');
+      var quickFillBtns = Array.from(document.querySelectorAll('.quick-fill-btn'));
+
+      var roleBranchBadge = document.getElementById('roleBranchBadge');
+      var loggedUserSub = document.getElementById('loggedUserSub');
+      var resetTodayBtn = document.getElementById('resetTodayBtn');
+      var logoutBtn = document.getElementById('logoutBtn');
+
+      var opsPanel = document.getElementById('opsPanel');
+      var opsBranchesGrid = document.getElementById('opsBranchesGrid');
+      var openAccountsBtn = document.getElementById('openAccountsBtn');
+
+      var duePanel = document.getElementById('duePanel');
+      var dueTitleWrap = document.getElementById('dueTitleWrap');
+      var refreshCloudBtn = document.getElementById('refreshCloudBtn');
+      var shareDueBtn = document.getElementById('shareDueBtn');
+      var dueList = document.getElementById('dueList');
+
+      var baseDateLabel = document.getElementById('baseDateLabel');
+      var todayBadge = document.getElementById('todayBadge');
+      var baseDateFull = document.getElementById('baseDateFull');
+      var monthDaysPill = document.getElementById('monthDaysPill');
+      var baseDateInput = document.getElementById('baseDateInput');
+
+      var resultCard = document.getElementById('resultCard');
+      var resultBranchStamp = document.getElementById('resultBranchStamp');
+      var selectedProductLabel = document.getElementById('selectedProductLabel');
+      var durationTag = document.getElementById('durationTag');
+      var expiryWeekdayAndArabic = document.getElementById('expiryWeekdayAndArabic');
+      var expiryNumeric = document.getElementById('expiryNumeric');
+      var calendarExplanation = document.getElementById('calendarExplanation');
+      var trackSelectedBtn = document.getElementById('trackSelectedBtn');
+      var trackBtnLabel = document.getElementById('trackBtnLabel');
+      var copyResultBtn = document.getElementById('copyResultBtn');
+
+      var tabButtons = Array.from(document.querySelectorAll('.tab-btn'));
+      var productsCountBadge = document.getElementById('productsCountBadge');
+      var trackedCountBadge = document.getElementById('trackedCountBadge');
+      var trackedTabTitle = document.getElementById('trackedTabTitle');
+
+      var productSearchInput = document.getElementById('productSearchInput');
+      var filterChips = Array.from(document.querySelectorAll('#durationFilterRow .filter-chip'));
+      var productsGrid = document.getElementById('productsGrid');
+      var presetButtons = Array.from(document.querySelectorAll('#presetGrid .preset-btn'));
+      var customItemNameInput = document.getElementById('customItemNameInput');
+      var trackedList = document.getElementById('trackedList');
+      var clearTrackedBtn = document.getElementById('clearTrackedBtn');
+
+      var accountsModal = document.getElementById('accountsModal');
+      var closeAccountsModalBtn = document.getElementById('closeAccountsModalBtn');
+      var addAccountForm = document.getElementById('addAccountForm');
+      var newAcctEmail = document.getElementById('newAcctEmail');
+      var newAcctName = document.getElementById('newAcctName');
+      var newAcctRole = document.getElementById('newAcctRole');
+      var newAcctBranch = document.getElementById('newAcctBranch');
+      var newAcctPin = document.getElementById('newAcctPin');
+      var accountsList = document.getElementById('accountsList');
+
+      var toastEl = document.getElementById('toast');
+      var toastTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () { toastEl.classList.remove('show'); }, 2400);
+      }
+
+      function copyText(text, successMsg) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            showToast(successMsg || 'تم النسخ');
+          }).catch(function () { fallbackCopy(text, successMsg); });
+        } else {
+          fallbackCopy(text, successMsg);
+        }
+      }
+
+      function fallbackCopy(text, successMsg) {
+        var ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast(successMsg || 'تم النسخ');
+        } catch (e) {
+          showToast('تعذر النسخ التلقائي');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Firebase Cloud Sync (Accounts + Per-Branch Tracked Data)
+      function syncAccountsFromCloud() {
+        return fetch(DB_URL + '/rvrs_accounts.json', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : null; })
+          .then(function (data) {
+            if (Array.isArray(data) && data.length > 0) {
+              state.accounts = data.filter(Boolean);
+              saveLocalCaches();
+            } else if (data === null) {
+              // Seed defaults once
+              fetch(DB_URL + '/rvrs_accounts.json', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(state.accounts)
+              }).catch(function () {});
+            }
+            return state.accounts;
+          })
+          .catch(function () { return state.accounts; });
+      }
+
+      function pushAccountsToCloud() {
+        saveLocalCaches();
+        return fetch(DB_URL + '/rvrs_accounts.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(state.accounts)
+        }).catch(function () {});
+      }
+
+      function normalizeList(raw) {
+        if (Array.isArray(raw)) return raw.filter(Boolean);
+        if (raw && typeof raw === 'object') return Object.values(raw).filter(Boolean);
+        return [];
+      }
+
+      function pullBranchData(silent) {
+        if (!state.user) return Promise.resolve();
+        var url = state.user.role === 'ops'
+          ? (DB_URL + '/rvrs_branches.json')
+          : (DB_URL + '/rvrs_branches/' + state.activeBranchId + '.json');
+
+        return fetch(url, { cache: 'no-store' })
+          .then(function (r) {
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          })
+          .then(function (data) {
+            if (state.user.role === 'ops') {
+              BRANCHES.forEach(function (b) {
+                state.branchesData[b.id] = data && data[b.id] ? normalizeList(data[b.id]) : [];
+              });
+            } else {
+              state.branchesData[state.activeBranchId] = normalizeList(data);
+            }
+            saveLocalCaches();
+            renderApp();
+            if (!silent) showToast('تم تحديث بيانات السحابة');
+          })
+          .catch(function () {
+            if (!silent) showToast('تعذر التحديث من السحابة — يتم العرض من الذاكرة المؤقتة');
+          });
+      }
+
+      function pushActiveBranchToCloud() {
+        saveLocalCaches();
+        var list = state.branchesData[state.activeBranchId] || [];
+        return fetch(DB_URL + '/rvrs_branches/' + state.activeBranchId + '.json', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(list)
+        }).catch(function () {
+          showToast('تم الحفظ محلياً — تعذر الرفع للسحابة');
+        });
+      }
+
+      var pollTimer = null;
+      function startPolling() {
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        pollTimer = setInterval(function () {
+          if (state.user && !document.hidden) pullBranchData(true);
+        }, 15000);
+      }
+
+      function getActiveTracked() {
+        return state.branchesData[state.activeBranchId] || [];
+      }
+
+      function getSortedTracked(list) {
+        var today = getTodayLocal();
+        return (list || []).slice().sort(function (a, b) {
+          return diffDays(fromISODate(a.expiryISO), today) - diffDays(fromISODate(b.expiryISO), today);
+        });
+      }
+
+      // Render Functions
+      function renderOpsPanel() {
+        if (!state.user || state.user.role !== 'ops') {
+          opsPanel.classList.add('hidden');
+          return;
+        }
+        opsPanel.classList.remove('hidden');
+        var today = getTodayLocal();
+
+        opsBranchesGrid.innerHTML = BRANCHES.map(function (b) {
+          var list = state.branchesData[b.id] || [];
+          var dueCount = list.filter(function (it) {
+            return diffDays(fromISODate(it.expiryISO), today) <= 0;
+          }).length;
+          var isSelected = state.activeBranchId === b.id;
+          var badgeHtml = dueCount > 0
+            ? '<span class="b-stat-due">' + dueCount + ' تغيير اليوم</span>'
+            : '<span class="b-stat-ok">سليم</span>';
+          return (
+            '<button type="button" class="branch-card-btn' + (isSelected ? ' active' : '') + '" data-switch-branch="' + b.id + '">' +
+              '<div class="branch-card-name">' + escapeHtml(b.name) + '</div>' +
+              '<div class="branch-card-stats">' +
+                '<span class="b-stat-count font-latin">' + list.length + ' صنف</span>' +
+                badgeHtml +
+              '</div>' +
+            '</button>'
+          );
+        }).join('');
+      }
+
+      function renderDueAlerts() {
+        var today = getTodayLocal();
+        var list = getActiveTracked();
+        var sorted = getSortedTracked(list);
+        var dueItems = sorted.filter(function (it) {
+          return diffDays(fromISODate(it.expiryISO), today) <= 0;
+        });
+
+        var branchName = getBranchName(state.activeBranchId);
+        trackedCountBadge.textContent = String(list.length);
+        trackedCountBadge.classList.toggle('alert', dueItems.length > 0);
+        trackedTabTitle.textContent = 'المسجل في فرع ' + branchName + ' (' + list.length + ')';
+
+        if (dueItems.length === 0) {
+          duePanel.classList.remove('has-alerts');
+          duePanel.classList.add('all-clear');
+          dueTitleWrap.innerHTML =
+            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>' +
+            '<span>' + escapeHtml(branchName) + ': لا توجد أصناف مطلوب تغييرها اليوم (' + list.length + ' صنف ساري)</span>';
+          shareDueBtn.classList.add('hidden');
+          dueList.classList.add('hidden');
+          dueList.innerHTML = '';
+          return;
+        }
+
+        duePanel.classList.remove('all-clear');
+        duePanel.classList.add('has-alerts');
+        dueTitleWrap.innerHTML =
+          '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>' +
+          '<span>تغيير اليوم — ' + escapeHtml(branchName) + ' (' + dueItems.length + ' صنف)</span>';
+        shareDueBtn.classList.remove('hidden');
+        dueList.classList.remove('hidden');
+
+        dueList.innerHTML = dueItems.map(function (item) {
+          var diff = diffDays(fromISODate(item.expiryISO), today);
+          var statusHtml = diff < 0
+            ? '<span class="status-chip status-overdue">منتهي من ' + Math.abs(diff) + ' يوم</span>'
+            : '<span class="status-chip status-today">تغيير النهاردة</span>';
+          var byHtml = item.by ? '<span>• بواسطة: ' + escapeHtml(item.by) + '</span>' : '';
+          return (
+            '<div class="due-item">' +
+              '<div class="due-item-info">' +
+                '<div class="due-item-name">' + escapeHtml(item.name) + '</div>' +
+                '<div class="due-item-meta">' +
+                  statusHtml +
+                  '<span>انتهاء: <strong class="font-latin">' + escapeHtml(formatShortSlash(fromISODate(item.expiryISO))) + '</strong></span>' +
+                  byHtml +
+                '</div>' +
+              '</div>' +
+              '<div class="due-actions">' +
+                '<button type="button" class="btn-renew" data-renew-id="' + escapeHtml(item.id) + '">تجديد</button>' +
+                '<button type="button" class="btn-done" data-remove-id="' + escapeHtml(item.id) + '">تم</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderCalculation() {
+        var today = getTodayLocal();
+        var isToday = toISODate(state.baseDate) === toISODate(today);
+
+        baseDateInput.value = toISODate(state.baseDate);
+        baseDateFull.textContent = formatArabicFull(state.baseDate);
+        monthDaysPill.textContent = 'شهر ' + MONTHS_AR[state.baseDate.getMonth()] + ': ' + getDaysInMonth(state.baseDate.getFullYear(), state.baseDate.getMonth()) + ' يوم';
+
+        if (isToday) {
+          baseDateLabel.textContent = 'تاريخ اليوم (تلقائي)';
+          todayBadge.classList.remove('hidden');
+          resetTodayBtn.classList.add('hidden');
+        } else {
+          baseDateLabel.textContent = 'تاريخ بداية مخصص';
+          todayBadge.classList.add('hidden');
+          resetTodayBtn.classList.remove('hidden');
+        }
+
+        var expiryDate = addDays(state.baseDate, state.days);
+        var branchName = getBranchName(state.activeBranchId);
+        var displayName = state.selectedProductId
+          ? state.selectedName
+          : (customItemNameInput.value.trim() || 'صلاحية سريعة (' + getDurationLabel(state.days) + ')');
+
+        resultBranchStamp.textContent = branchName;
+        selectedProductLabel.textContent = displayName;
+        durationTag.textContent = '+' + getDurationLabel(state.days);
+        expiryWeekdayAndArabic.textContent = formatArabicFull(expiryDate);
+        expiryNumeric.textContent = formatNumeric(expiryDate);
+        calendarExplanation.textContent = buildCalendarExplanation(state.baseDate, expiryDate, state.days);
+        trackBtnLabel.textContent = 'تسجيل في «' + branchName + '» وتفعيل التنبيه';
+
+        presetButtons.forEach(function (btn) {
+          var d = parseInt(btn.getAttribute('data-days'), 10);
+          btn.classList.toggle('active', !state.selectedProductId && d === state.days);
+        });
+      }
+
+      function renderProducts() {
+        var q = normalizeArabic(state.searchQuery);
+        var filtered = PRODUCTS.filter(function (p) {
+          var mf = state.durationFilter === 'all' || String(p.days) === state.durationFilter;
+          var mq = !q || normalizeArabic(p.name).indexOf(q) !== -1;
+          return mf && mq;
+        });
+
+        productsCountBadge.textContent = String(PRODUCTS.length);
+
+        if (filtered.length === 0) {
+          productsGrid.innerHTML = '<div class="empty-box" style="grid-column: 1 / -1;">مفيش صنف مطابق للبحث ده.</div>';
+          return;
+        }
+
+        var trackedByName = {};
+        getActiveTracked().forEach(function (t) { trackedByName[t.name] = t; });
+
+        productsGrid.innerHTML = filtered.map(function (p) {
+          var isSelected = state.selectedProductId === p.id;
+          var activeRec = trackedByName[p.name];
+          var trackedHtml = activeRec
+            ? '<span class="tracked-dot font-latin">● ' + escapeHtml(formatShortSlash(fromISODate(activeRec.expiryISO))) + '</span>'
+            : '';
+          return (
+            '<button type="button" class="product-btn' + (isSelected ? ' active' : '') + '" data-product-id="' + p.id + '">' +
+              '<div class="product-name">' + escapeHtml(p.name) + '</div>' +
+              '<div class="product-foot">' +
+                '<span class="product-days">' + escapeHtml(getDurationLabel(p.days)) + '</span>' +
+                trackedHtml +
+              '</div>' +
+            '</button>'
+          );
+        }).join('');
+      }
+
+      function renderTrackedList() {
+        var today = getTodayLocal();
+        var sorted = getSortedTracked(getActiveTracked());
+        var isOps = state.user && state.user.role === 'ops';
+
+        if (sorted.length === 0) {
+          clearTrackedBtn.classList.remove('visible');
+          trackedList.innerHTML = '<div class="empty-box">لا توجد أصناف مسجلة حالياً في فرع ' + escapeHtml(getBranchName(state.activeBranchId)) + '.</div>';
+          return;
+        }
+
+        clearTrackedBtn.classList.add('visible');
+        trackedList.innerHTML = sorted.map(function (item) {
+          var expDate = fromISODate(item.expiryISO);
+          var diff = diffDays(expDate, today);
+          var rowClass = 'tracked-item';
+          var statusHtml = '';
+          if (diff < 0) {
+            rowClass += ' is-overdue';
+            statusHtml = '<span class="status-chip status-overdue">منتهي من ' + Math.abs(diff) + ' يوم</span>';
+          } else if (diff === 0) {
+            rowClass += ' is-today';
+            statusHtml = '<span class="status-chip status-today">تغيير النهاردة</span>';
+          } else if (diff === 1) {
+            statusHtml = '<span class="status-chip status-tomorrow">ينتهي بكرة</span>';
+          } else {
+            statusHtml = '<span class="status-chip status-ok">متبقي ' + diff + ' يوم</span>';
+          }
+
+          var byHtml = item.by ? '<span>• بواسطة: ' + escapeHtml(item.by) + '</span>' : '';
+          var auditKey = state.activeBranchId + '_' + item.id;
+          var checkedAttr = state.auditChecked[auditKey] ? ' checked' : '';
+          var auditHtml = isOps
+            ? '<label class="audit-check"><input type="checkbox" data-audit-key="' + escapeHtml(auditKey) + '"' + checkedAttr + ' /> مطابق على الواقع (أوديت)</label>'
+            : '';
+
+          return (
+            '<div class="' + rowClass + '">' +
+              '<div class="due-item-info">' +
+                '<div class="due-item-name">' + escapeHtml(item.name) + '</div>' +
+                '<div class="due-item-meta">' +
+                  statusHtml +
+                  '<span>' + escapeHtml(getDurationLabel(item.days)) + '</span>' +
+                  '<span>• ينتهي <strong class="font-latin">' + escapeHtml(formatShortSlash(expDate)) + '</strong></span>' +
+                  byHtml +
+                '</div>' +
+                auditHtml +
+              '</div>' +
+              '<div class="due-actions">' +
+                '<button type="button" class="btn-renew" data-renew-id="' + escapeHtml(item.id) + '">تجديد</button>' +
+                '<button type="button" class="btn-done" data-remove-id="' + escapeHtml(item.id) + '">حذف</button>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderAccountsList() {
+        accountsList.innerHTML = state.accounts.map(function (a) {
+          var roleText = a.role === 'ops' ? 'أوبريشن (كل الفروع)' : ('ستاف • ' + getBranchName(a.branchId));
+          var isCurrentUser = state.user && state.user.email.toLowerCase() === a.email.toLowerCase();
+          return (
+            '<div class="acct-row">' +
+              '<div style="min-width:0;">' +
+                '<div style="font-size:13px;font-weight:800;">' + escapeHtml(a.name) + '</div>' +
+                '<div style="font-size:11px;color:var(--muted);margin-top:2px;">' +
+                  '<span class="font-latin">' + escapeHtml(a.email) + '</span> • PIN: <strong class="font-latin">' + escapeHtml(a.pin) + '</strong> • ' + escapeHtml(roleText) +
+                '</div>' +
+              '</div>' +
+              (isCurrentUser
+                ? '<span style="font-size:10.5px;font-weight:800;color:var(--ok-text);">حسابك</span>'
+                : '<button type="button" class="btn-done" data-del-acct="' + escapeHtml(a.email) + '" style="color:var(--danger);">حذف</button>') +
+            '</div>'
+          );
+        }).join('');
+      }
+
+      function renderApp() {
+        if (!state.user) {
+          loginScreen.classList.remove('hidden');
+          appScreen.classList.add('hidden');
+          return;
+        }
+        loginScreen.classList.add('hidden');
+        appScreen.classList.remove('hidden');
+
+        if (state.user.role === 'ops') {
+          roleBranchBadge.className = 'ops-pill';
+          roleBranchBadge.textContent = 'أوبريشن • كل الفروع';
+        } else {
+          roleBranchBadge.className = 'branch-pill';
+          roleBranchBadge.textContent = getBranchName(state.activeBranchId);
+        }
+        loggedUserSub.textContent = state.user.name + ' (' + state.user.email + ')';
+
+        renderOpsPanel();
+        renderDueAlerts();
+        renderCalculation();
+        renderProducts();
+        renderTrackedList();
+      }
+
+      // Login Events
+      quickFillBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          loginEmail.value = btn.getAttribute('data-fill-email') || '';
+          loginPin.value = btn.getAttribute('data-fill-pin') || '';
+          loginError.classList.add('hidden');
+        });
+      });
+
+      loginForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = loginEmail.value.trim().toLowerCase();
+        var pin = loginPin.value.trim();
+        loginError.classList.add('hidden');
+
+        syncAccountsFromCloud().then(function () {
+          var found = state.accounts.find(function (a) {
+            return a.email.toLowerCase() === email && String(a.pin) === pin;
+          });
+          if (!found) {
+            loginError.textContent = 'الإيميل أو الرقم السري غير صحيح — راجع حسابك مع الأوبريشن.';
+            loginError.classList.remove('hidden');
+            return;
+          }
+          state.user = found;
+          state.activeBranchId = found.role === 'staff' && found.branchId ? found.branchId : 'newgiza_garden';
+          try { localStorage.setItem(SESSION_KEY, JSON.stringify(found)); } catch (err) {}
+          renderApp();
+          pullBranchData(true);
+          startPolling();
+          showToast('أهلاً بك يا ' + found.name);
+        });
+      });
+
+      logoutBtn.addEventListener('click', function () {
+        state.user = null;
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
+        loginPin.value = '';
+        renderApp();
+      });
+
+      // Operations Branch Switcher
+      opsBranchesGrid.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-switch-branch]');
+        if (!btn) return;
+        state.activeBranchId = btn.getAttribute('data-switch-branch');
+        renderApp();
+        showToast('تم عرض فرع: ' + getBranchName(state.activeBranchId));
+      });
+
+      // Accounts Modal (Operations)
+      openAccountsBtn.addEventListener('click', function () {
+        syncAccountsFromCloud().then(function () {
+          renderAccountsList();
+          accountsModal.classList.add('open');
+        });
+      });
+
+      closeAccountsModalBtn.addEventListener('click', function () {
+        accountsModal.classList.remove('open');
+      });
+
+      accountsModal.addEventListener('click', function (e) {
+        if (e.target === accountsModal) accountsModal.classList.remove('open');
+      });
+
+      newAcctRole.addEventListener('change', function () {
+        newAcctBranch.disabled = newAcctRole.value === 'ops';
+        newAcctBranch.style.opacity = newAcctRole.value === 'ops' ? '0.5' : '1';
+      });
+
+      addAccountForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var email = newAcctEmail.value.trim().toLowerCase();
+        var name = newAcctName.value.trim();
+        var role = newAcctRole.value;
+        var branchId = role === 'ops' ? null : newAcctBranch.value;
+        var pin = newAcctPin.value.trim();
+        if (!email || !name || !pin) return;
+
+        var idx = state.accounts.findIndex(function (a) { return a.email.toLowerCase() === email; });
+        var rec = { email: email, name: name, role: role, branchId: branchId, pin: pin };
+        if (idx >= 0) state.accounts[idx] = rec;
+        else state.accounts.push(rec);
+
+        pushAccountsToCloud();
+        renderAccountsList();
+        newAcctEmail.value = '';
+        newAcctName.value = '';
+        newAcctPin.value = '';
+        showToast('تم حفظ حساب ' + email);
+      });
+
+      accountsList.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-del-acct]');
+        if (!btn) return;
+        var email = btn.getAttribute('data-del-acct').toLowerCase();
+        state.accounts = state.accounts.filter(function (a) { return a.email.toLowerCase() !== email; });
+        pushAccountsToCloud();
+        renderAccountsList();
+        showToast('تم حذف الحساب');
+      });
+
+      // Tabs
+      tabButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var target = btn.getAttribute('data-tab');
+          state.activeTab = target;
+          tabButtons.forEach(function (b) { b.classList.toggle('active', b === btn); });
+          document.querySelectorAll('.tab-panel').forEach(function (p) {
+            p.classList.toggle('active', p.id === 'tab-' + target);
+          });
+        });
+      });
+
+      // Product Selection
+      productsGrid.addEventListener('click', function (e) {
+        var btn = e.target.closest('.product-btn');
+        if (!btn) return;
+        var prod = PRODUCTS.find(function (p) { return p.id === btn.getAttribute('data-product-id'); });
+        if (!prod) return;
+        state.selectedProductId = prod.id;
+        state.selectedName = prod.name;
+        state.days = prod.days;
+        renderCalculation();
+        renderProducts();
+        resultCard.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      });
+
+      productSearchInput.addEventListener('input', function () {
+        state.searchQuery = productSearchInput.value;
+        renderProducts();
+      });
+
+      filterChips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          state.durationFilter = chip.getAttribute('data-filter');
+          filterChips.forEach(function (c) { c.classList.toggle('active', c === chip); });
+          renderProducts();
+        });
+      });
+
+      presetButtons.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var days = parseInt(btn.getAttribute('data-days'), 10);
+          if (!isNaN(days)) {
+            state.selectedProductId = null;
+            state.days = days;
+            renderCalculation();
+            renderProducts();
+          }
+        });
+      });
+
+      customItemNameInput.addEventListener('input', function () {
+        if (!state.selectedProductId) renderCalculation();
+      });
+
+      baseDateInput.addEventListener('change', function () {
+        if (baseDateInput.value) {
+          state.baseDate = fromISODate(baseDateInput.value);
+          renderCalculation();
+        }
+      });
+
+      resetTodayBtn.addEventListener('click', function () {
+        state.baseDate = getTodayLocal();
+        renderCalculation();
+        showToast('تم الضبط على تاريخ اليوم');
+      });
+
+      // Register item to active branch
+      trackSelectedBtn.addEventListener('click', function () {
+        var expiryDate = addDays(state.baseDate, state.days);
+        var itemName = state.selectedProductId
+          ? state.selectedName
+          : (customItemNameInput.value.trim() || 'صنف (' + getDurationLabel(state.days) + ')');
+
+        var list = getActiveTracked();
+        var existingIdx = list.findIndex(function (t) { return t.name === itemName; });
+        var record = {
+          id: existingIdx >= 0 ? list[existingIdx].id : ('t_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+          name: itemName,
+          days: state.days,
+          startISO: toISODate(state.baseDate),
+          expiryISO: toISODate(expiryDate),
+          by: state.user ? state.user.name : '',
+          updatedAt: Date.now()
+        };
+
+        if (existingIdx >= 0) list[existingIdx] = record;
+        else list.unshift(record);
+
+        state.branchesData[state.activeBranchId] = list;
+        if (!state.selectedProductId) customItemNameInput.value = '';
+        renderApp();
+        pushActiveBranchToCloud();
+        showToast('تم تسجيل «' + itemName + '» في ' + getBranchName(state.activeBranchId));
+      });
+
+      copyResultBtn.addEventListener('click', function () {
+        var expiryDate = addDays(state.baseDate, state.days);
+        copyText('RVRS (' + getBranchName(state.activeBranchId) + ') | ' + selectedProductLabel.textContent + ' | EXP: ' + formatShortSlash(expiryDate), 'تم نسخ تاريخ الانتهاء');
+      });
+
+      function handleTrackedAction(e) {
+        var auditInput = e.target.closest('[data-audit-key]');
+        if (auditInput) {
+          var key = auditInput.getAttribute('data-audit-key');
+          state.auditChecked[key] = !!auditInput.checked;
+          return;
+        }
+        var renewBtn = e.target.closest('[data-renew-id]');
+        if (renewBtn) {
+          var id = renewBtn.getAttribute('data-renew-id');
+          var list = getActiveTracked();
+          var item = list.find(function (t) { return t.id === id; });
+          if (item) {
+            var today = getTodayLocal();
+            var newExp = addDays(today, item.days);
+            item.startISO = toISODate(today);
+            item.expiryISO = toISODate(newExp);
+            item.by = state.user ? state.user.name : item.by;
+            item.updatedAt = Date.now();
+            renderApp();
+            pushActiveBranchToCloud();
+            showToast('تم تجديد «' + item.name + '» — ينتهي ' + formatShortSlash(newExp));
+          }
+          return;
+        }
+        var removeBtn = e.target.closest('[data-remove-id]');
+        if (removeBtn) {
+          var rid = removeBtn.getAttribute('data-remove-id');
+          var cur = getActiveTracked();
+          var removed = cur.find(function (t) { return t.id === rid; });
+          state.branchesData[state.activeBranchId] = cur.filter(function (t) { return t.id !== rid; });
+          renderApp();
+          pushActiveBranchToCloud();
+          if (removed) showToast('تمت إزالة «' + removed.name + '»');
+        }
+      }
+
+      dueList.addEventListener('click', handleTrackedAction);
+      trackedList.addEventListener('click', handleTrackedAction);
+
+      shareDueBtn.addEventListener('click', function () {
+        var today = getTodayLocal();
+        var dueItems = getSortedTracked(getActiveTracked()).filter(function (it) {
+          return diffDays(fromISODate(it.expiryISO), today) <= 0;
+        });
+        if (!dueItems.length) return;
+        var lines = ['*تنبيه RVRS — فرع ' + getBranchName(state.activeBranchId) + ' (' + formatShortSlash(today) + '):*'];
+        dueItems.forEach(function (it, idx) {
+          var d = diffDays(fromISODate(it.expiryISO), today);
+          lines.push((idx + 1) + '. ' + it.name + (d < 0 ? ' (منتهي من ' + Math.abs(d) + ' يوم)' : ' (تغيير اليوم)'));
+        });
+        copyText(lines.join('\n'), 'تم نسخ قائمة تغيير اليوم — الصقها في واتساب');
+      });
+
+      clearTrackedBtn.addEventListener('click', function () {
+        state.branchesData[state.activeBranchId] = [];
+        renderApp();
+        pushActiveBranchToCloud();
+        showToast('تم مسح المسجل في ' + getBranchName(state.activeBranchId));
+      });
+
+      refreshCloudBtn.addEventListener('click', function () {
+        pullBranchData(false);
+      });
+
+      window.addEventListener('focus', function () {
+        if (state.user) pullBranchData(true);
+      });
+
+      // Init
+      syncAccountsFromCloud();
+      renderApp();
+      if (state.user) {
+        pullBranchData(true);
+        startPolling();
+      }
+    })();
+  </script>
+</body>
+</html>
