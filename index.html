@@ -1153,8 +1153,14 @@
 
       // Items added by operations, shown after the built-in list
       function cleanProducts(list) {
+        var seen = {};
+        PRODUCTS.forEach(function (p) { seen['id:' + p.id] = true; seen['name:' + normalizeArabic(p.name)] = true; });
         return list.filter(function (p) {
-          return p && typeof p.id === 'string' && typeof p.name === 'string' && p.name && DURATIONS.indexOf(p.days) !== -1;
+          if (!p || typeof p.id !== 'string' || typeof p.name !== 'string' || !p.name || DURATIONS.indexOf(p.days) === -1) return false;
+          var idKey = 'id:' + p.id, nameKey = 'name:' + normalizeArabic(p.name);
+          if (seen[idKey] || seen[nameKey]) return false;
+          seen[idKey] = seen[nameKey] = true;
+          return true;
         });
       }
 
