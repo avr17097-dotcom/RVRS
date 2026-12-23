@@ -1411,7 +1411,7 @@
       function pullBranchData(silent) {
         if (!state.user) return Promise.resolve();
         return runSync(function () {
-          return flushPending().then(fetchBranches);
+          return verifySession().then(flushPending).then(fetchBranches);
         }).then(function () {
           if (!silent) showToast('تم تحديث بيانات السحابة');
         }).catch(function () {
@@ -1453,10 +1453,13 @@
 
       // Change only the signed-in user's PIN, checked against the current cloud copy
       function changeOwnPin(oldValue, newValue) {
-        var email = state.user.email.toLowerCase();
+        var user = state.user;
+        var email = user.email.toLowerCase();
         var failure = '';
         var updated = null;
-        return updateCloud('/rvrs_accounts.json', function (data) {
+        // Queued with the other syncs so the session check never sees a half-finished change
+        return runSync(function () {
+          return updateCloud('/rvrs_accounts.json', function (data) {
           var list = data === null ? state.accounts : normalizeList(data);
           var mine = list.find(function (a) { return a.email.toLowerCase() === email; });
           failure = '';
@@ -1466,15 +1469,53 @@
           }
           updated = Object.assign({}, mine, { pin: newValue });
           return list.map(function (a) { return a === mine ? updated : a; });
+          });
         }).then(function (list) {
           if (failure) throw new Error(failure);
           state.accounts = list;
-          state.user = updated;
           saveLocalCaches();
+          if (state.user !== user) return; // logged out while saving
+          state.user = updated;
           try { localStorage.setItem(SESSION_KEY, JSON.stringify(updated)); } catch (e) {}
         }).catch(function () {
           throw new Error(failure || 'تعذر الحفظ على السحابة — لم يتغير الرقم السري، حاول مرة أخرى');
         });
+      }
+
+      function endSession(message) {
+        var user = state.user;
+        state.user = null;
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        try {
+          // Another tab may already hold a newer session for this user; keep that one
+          var saved = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
+          if (!saved || !user || String(saved.pin) === String(user.pin)) localStorage.removeItem(SESSION_KEY);
+        } catch (e) {}
+        loginPin.value = '';
+        accountsModal.classList.remove('open');
+        closePinModal();
+        renderApp();
+        if (message) showToast(message);
+      }
+
+      // Log out if the account was deleted or its PIN changed; follow role or branch moves
+      function verifySession() {
+        var user = state.user;
+        if (!user) return Promise.resolve();
+        return requestCloud('/rvrs_accounts.json').then(function (res) {
+          var list = normalizeList(res.data);
+          if (state.user !== user || !list.length) return;
+          var mine = list.find(function (a) { return a.email.toLowerCase() === user.email.toLowerCase(); });
+          if (!mine || String(mine.pin) !== String(user.pin)) {
+            endSession('تم تغيير بيانات الحساب — سجل الدخول من جديد');
+            return;
+          }
+          if (mine.role === user.role && mine.branchId === user.branchId && mine.name === user.name) return;
+          state.user = mine;
+          if (mine.role === 'staff' && mine.branchId) state.activeBranchId = mine.branchId;
+          try { localStorage.setItem(SESSION_KEY, JSON.stringify(mine)); } catch (e) {}
+          renderApp();
+        }).catch(function () {}); // offline: keep the session, branch sync reports the error
       }
 
       function showPinError(message) {
@@ -1793,11 +1834,7 @@
       });
 
       logoutBtn.addEventListener('click', function () {
-        state.user = null;
-        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
-        try { localStorage.removeItem(SESSION_KEY); } catch (e) {}
-        loginPin.value = '';
-        renderApp();
+        endSession();
       });
 
       // Operations Branch Switcher
