@@ -174,37 +174,6 @@
       text-align: center;
     }
 
-    .login-hint-box {
-      margin-top: 18px;
-      padding: 12px 14px;
-      border-radius: 14px;
-      background: var(--surface-soft);
-      border: 1px dashed var(--border);
-      font-size: 11.5px;
-      color: var(--muted);
-      line-height: 1.7;
-    }
-
-    .login-hint-box strong { color: var(--ink); }
-
-    .quick-fill-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-top: 8px;
-    }
-
-    .quick-fill-btn {
-      font-size: 11px;
-      font-weight: 700;
-      padding: 5px 9px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #FFFFFF;
-      color: var(--ink);
-      cursor: pointer;
-    }
-
     /* App Header */
     .header {
       display: flex;
@@ -746,17 +715,6 @@
           <button type="submit" class="login-submit">دخول</button>
           <div id="loginError" class="login-error hidden"></div>
         </form>
-
-        <div class="login-hint-box">
-          <strong>الحسابات الجاهزة للبداية (يمكن للأوبريشن تعديلها أو إضافة إيميلات جديدة من جوه التطبيق):</strong>
-          <div class="quick-fill-row">
-            <button type="button" class="quick-fill-btn" data-fill-email="ops@rvrs.com" data-fill-pin="1234">أوبريشن (كل الفروع)</button>
-            <button type="button" class="quick-fill-btn" data-fill-email="garden@rvrs.com" data-fill-pin="1111">نيو جيزة جاردن</button>
-            <button type="button" class="quick-fill-btn" data-fill-email="club@rvrs.com" data-fill-pin="2222">نيو جيزة كلوب</button>
-            <button type="button" class="quick-fill-btn" data-fill-email="uni@rvrs.com" data-fill-pin="3333">نيو جيزة جامعة</button>
-            <button type="button" class="quick-fill-btn" data-fill-email="sodic@rvrs.com" data-fill-pin="4444">سوديك</button>
-          </div>
-        </div>
       </div>
     </div>
 
@@ -992,6 +950,9 @@
       var SESSION_KEY = 'rvrs_session_v3';
       var CACHE_BRANCHES_KEY = 'rvrs_branches_cache_v3';
       var CACHE_ACCOUNTS_KEY = 'rvrs_accounts_cache_v3';
+      var PENDING_KEY = 'rvrs_pending_ops_v1';
+      var REQUEST_TIMEOUT_MS = 12000;
+      var MAX_WRITE_ATTEMPTS = 6;
 
       function getTodayLocal() {
         var now = new Date();
@@ -1084,6 +1045,7 @@
         },
         auditChecked: {},
         baseDate: getTodayLocal(),
+        baseDateIsAuto: true,
         selectedProductId: PRODUCTS[0] ? PRODUCTS[0].id : null,
         selectedName: PRODUCTS[0] ? PRODUCTS[0].name : 'صلاحية سريعة',
         days: PRODUCTS[0] ? PRODUCTS[0].days : 1,
@@ -1138,7 +1100,6 @@
       var loginEmail = document.getElementById('loginEmail');
       var loginPin = document.getElementById('loginPin');
       var loginError = document.getElementById('loginError');
-      var quickFillBtns = Array.from(document.querySelectorAll('.quick-fill-btn'));
 
       var roleBranchBadge = document.getElementById('roleBranchBadge');
       var loggedUserSub = document.getElementById('loggedUserSub');
@@ -1233,33 +1194,67 @@
       }
 
       // Firebase Cloud Sync (Accounts + Per-Branch Tracked Data)
+      function requestCloud(path, options) {
+        var controller = typeof AbortController === 'function' ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, REQUEST_TIMEOUT_MS) : null;
+        var opts = Object.assign({ cache: 'no-store' }, options, controller ? { signal: controller.signal } : {});
+        return fetch(DB_URL + path, opts).then(function (r) {
+          if (r.status === 412) return { conflict: true };
+          if (!r.ok) throw new Error('HTTP ' + r.status);
+          return r.json().then(function (data) { return { data: data, etag: r.headers.get('ETag') }; });
+        }).finally(function () { if (timer) clearTimeout(timer); });
+      }
+
+      // Read, change, then write only if nobody else wrote in between (retry on conflict).
+      // `change` gets the current cloud value and returns the new one, or undefined to skip writing.
+      function updateCloud(path, change, attempt) {
+        var tryNo = attempt || 1;
+        return requestCloud(path, { headers: { 'X-Firebase-ETag': 'true' } }).then(function (current) {
+          var next = change(current.data);
+          if (next === undefined) return current.data;
+          var headers = { 'Content-Type': 'application/json' };
+          if (current.etag) headers['if-match'] = current.etag;
+          return requestCloud(path, { method: 'PUT', headers: headers, body: JSON.stringify(next) }).then(function (res) {
+            if (!res.conflict) return next;
+            if (tryNo >= MAX_WRITE_ATTEMPTS) throw new Error('Too many write conflicts');
+            return updateCloud(path, change, tryNo + 1);
+          });
+        });
+      }
+
       function syncAccountsFromCloud() {
-        return fetch(DB_URL + '/rvrs_accounts.json', { cache: 'no-store' })
-          .then(function (r) { return r.ok ? r.json() : null; })
+        return requestCloud('/rvrs_accounts.json')
+          .then(function (res) {
+            if (res.data !== null) return res.data;
+            // Seed defaults once, only when the cloud is confirmed empty
+            return updateCloud('/rvrs_accounts.json', function (data) {
+              return data === null ? state.accounts : undefined;
+            });
+          })
           .then(function (data) {
-            if (Array.isArray(data) && data.length > 0) {
-              state.accounts = data.filter(Boolean);
+            var list = normalizeList(data);
+            if (list.length > 0) {
+              state.accounts = list;
               saveLocalCaches();
-            } else if (data === null) {
-              // Seed defaults once
-              fetch(DB_URL + '/rvrs_accounts.json', {
-                method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(state.accounts)
-              }).catch(function () {});
             }
             return state.accounts;
           })
           .catch(function () { return state.accounts; });
       }
 
-      function pushAccountsToCloud() {
-        saveLocalCaches();
-        return fetch(DB_URL + '/rvrs_accounts.json', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(state.accounts)
-        }).catch(function () {});
+      function changeAccounts(change, successMsg) {
+        return updateCloud('/rvrs_accounts.json', function (data) {
+          return change(data === null ? state.accounts : normalizeList(data));
+        }).then(function (list) {
+          state.accounts = list;
+          saveLocalCaches();
+          renderAccountsList();
+          showToast(successMsg);
+          return true;
+        }).catch(function () {
+          showToast('تعذر الحفظ على السحابة — لم يتم تغيير الحسابات، حاول مرة أخرى');
+          return false;
+        });
       }
 
       function normalizeList(raw) {
@@ -1268,51 +1263,162 @@
         return [];
       }
 
-      function pullBranchData(silent) {
-        if (!state.user) return Promise.resolve();
-        var url = state.user.role === 'ops'
-          ? (DB_URL + '/rvrs_branches.json')
-          : (DB_URL + '/rvrs_branches/' + state.activeBranchId + '.json');
+      // Changes not yet confirmed by the cloud: { branchId: [op, ...] }.
+      // Kept in localStorage so they survive reloads and offline periods.
+      var pendingMemory = {};
 
-        return fetch(url, { cache: 'no-store' })
-          .then(function (r) {
-            if (!r.ok) throw new Error('HTTP ' + r.status);
-            return r.json();
-          })
-          .then(function (data) {
-            if (state.user.role === 'ops') {
-              BRANCHES.forEach(function (b) {
-                state.branchesData[b.id] = data && data[b.id] ? normalizeList(data[b.id]) : [];
-              });
-            } else {
-              state.branchesData[state.activeBranchId] = normalizeList(data);
-            }
-            saveLocalCaches();
-            renderApp();
-            if (!silent) showToast('تم تحديث بيانات السحابة');
-          })
-          .catch(function () {
-            if (!silent) showToast('تعذر التحديث من السحابة — يتم العرض من الذاكرة المؤقتة');
-          });
+      function readPending() {
+        try {
+          var parsed = JSON.parse(localStorage.getItem(PENDING_KEY) || 'null');
+          if (parsed && typeof parsed === 'object') return parsed;
+        } catch (e) {}
+        return pendingMemory;
       }
 
-      function pushActiveBranchToCloud() {
+      function getPendingOps(branchId) {
+        var ops = readPending()[branchId];
+        return Array.isArray(ops) ? ops : [];
+      }
+
+      function setPendingOps(branchId, ops) {
+        var next = Object.assign({}, readPending());
+        next[branchId] = ops;
+        pendingMemory = next;
+        try {
+          localStorage.setItem(PENDING_KEY, JSON.stringify(next));
+        } catch (e) {
+          try { localStorage.removeItem(PENDING_KEY); } catch (e2) {}
+        }
+      }
+
+      function getVersion(item) { return item && item.updatedAt ? item.updatedAt : 0; }
+
+      // op: { opId, type: 'upsert' | 'remove', item, baseVersion }
+      // If a colleague changed the item meanwhile: a newer save wins, and a delete is dropped.
+      function applyOp(list, op) {
+        var isSame = function (t) { return t.id === op.item.id || t.name === op.item.name; };
+        var idx = list.findIndex(isSame);
+        var changedByOther = idx >= 0 && getVersion(list[idx]) !== op.baseVersion;
+        if (op.type === 'remove') {
+          return changedByOther ? list : list.filter(function (t) { return !isSame(t); });
+        }
+        if (idx < 0) return [op.item].concat(list);
+        if (changedByOther && getVersion(list[idx]) > getVersion(op.item)) return list;
+        return list
+          .map(function (t, i) { return i === idx ? op.item : t; })
+          .filter(function (t, i) { return i === idx || !isSame(t); });
+      }
+
+      function applyOps(list, ops) { return ops.reduce(applyOp, list); }
+
+      function createOp(type, item, baseVersion) {
+        return {
+          opId: Date.now() + '_' + Math.random().toString(36).slice(2),
+          type: type,
+          item: item,
+          baseVersion: baseVersion
+        };
+      }
+
+      function setBranchList(branchId, list) {
+        var next = Object.assign({}, state.branchesData);
+        next[branchId] = list;
+        state.branchesData = next;
+      }
+
+      // Apply changes on screen now, queue them, then upload
+      function commitOps(ops) {
+        var branchId = state.activeBranchId;
+        setPendingOps(branchId, getPendingOps(branchId).concat(ops));
+        setBranchList(branchId, applyOps(getActiveTracked(), ops));
         saveLocalCaches();
-        var list = state.branchesData[state.activeBranchId] || [];
-        return fetch(DB_URL + '/rvrs_branches/' + state.activeBranchId + '.json', {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(list)
-        }).catch(function () {
-          showToast('تم الحفظ محلياً — تعذر الرفع للسحابة');
+        renderApp();
+        return runSync(flushPending).catch(function () {
+          showToast('محفوظ على الجهاز — هيترفع تلقائياً أول ما الاتصال يرجع');
         });
+      }
+
+      // One sync at a time, so an old read never overwrites a newer change
+      var syncQueue = Promise.resolve();
+      var syncCount = 0;
+      function runSync(task) {
+        syncCount++;
+        var result = syncQueue.then(task);
+        var done = function () { syncCount--; };
+        syncQueue = result.then(done, done);
+        return result;
+      }
+
+      function flushBranch(branchId) {
+        var sent = [];
+        return updateCloud('/rvrs_branches/' + branchId + '.json', function (data) {
+          sent = getPendingOps(branchId);
+          return sent.length ? applyOps(normalizeList(data), sent) : undefined;
+        }).then(function (data) {
+          var sentIds = sent.map(function (op) { return op.opId; });
+          var left = getPendingOps(branchId).filter(function (op) { return sentIds.indexOf(op.opId) === -1; });
+          setPendingOps(branchId, left);
+          setBranchList(branchId, applyOps(normalizeList(data), left));
+          saveLocalCaches();
+          renderApp();
+        });
+      }
+
+      function flushPending() {
+        return BRANCHES.reduce(function (chain, b) {
+          return chain.then(function () {
+            return getPendingOps(b.id).length ? flushBranch(b.id) : undefined;
+          });
+        }, Promise.resolve());
+      }
+
+      function pullBranchData(silent) {
+        if (!state.user) return Promise.resolve();
+        return runSync(function () {
+          return flushPending().then(fetchBranches);
+        }).then(function () {
+          if (!silent) showToast('تم تحديث بيانات السحابة');
+        }).catch(function () {
+          if (!silent) showToast('تعذر التحديث من السحابة — يتم العرض من الذاكرة المؤقتة');
+        });
+      }
+
+      function fetchBranches() {
+        var user = state.user;
+        if (!user) return Promise.resolve();
+        var isOps = user.role === 'ops';
+        var staffBranchId = state.activeBranchId;
+        var path = isOps ? '/rvrs_branches.json' : '/rvrs_branches/' + staffBranchId + '.json';
+
+        return requestCloud(path).then(function (res) {
+          if (state.user !== user) return;
+          var data = res.data;
+          var branchIds = isOps ? BRANCHES.map(function (b) { return b.id; }) : [staffBranchId];
+          branchIds.forEach(function (id) {
+            var raw = isOps ? (data && data[id]) : data;
+            setBranchList(id, applyOps(normalizeList(raw), getPendingOps(id)));
+          });
+          saveLocalCaches();
+          renderApp();
+        });
+      }
+
+      // After midnight: move the automatic start date and refresh today's alerts
+      var renderedDay = toISODate(getTodayLocal());
+      function handleNewDay() {
+        var today = getTodayLocal();
+        if (toISODate(today) === renderedDay) return;
+        renderedDay = toISODate(today);
+        if (state.baseDateIsAuto) state.baseDate = today;
+        renderApp();
       }
 
       var pollTimer = null;
       function startPolling() {
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         pollTimer = setInterval(function () {
-          if (state.user && !document.hidden) pullBranchData(true);
+          handleNewDay();
+          if (state.user && !document.hidden && syncCount === 0) pullBranchData(true);
         }, 15000);
       }
 
@@ -1592,14 +1698,6 @@
       }
 
       // Login Events
-      quickFillBtns.forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          loginEmail.value = btn.getAttribute('data-fill-email') || '';
-          loginPin.value = btn.getAttribute('data-fill-pin') || '';
-          loginError.classList.add('hidden');
-        });
-      });
-
       loginForm.addEventListener('submit', function (e) {
         e.preventDefault();
         var email = loginEmail.value.trim().toLowerCase();
@@ -1672,27 +1770,27 @@
         var pin = newAcctPin.value.trim();
         if (!email || !name || !pin) return;
 
-        var idx = state.accounts.findIndex(function (a) { return a.email.toLowerCase() === email; });
         var rec = { email: email, name: name, role: role, branchId: branchId, pin: pin };
-        if (idx >= 0) state.accounts[idx] = rec;
-        else state.accounts.push(rec);
-
-        pushAccountsToCloud();
-        renderAccountsList();
-        newAcctEmail.value = '';
-        newAcctName.value = '';
-        newAcctPin.value = '';
-        showToast('تم حفظ حساب ' + email);
+        changeAccounts(function (list) {
+          var exists = list.some(function (a) { return a.email.toLowerCase() === email; });
+          return exists
+            ? list.map(function (a) { return a.email.toLowerCase() === email ? rec : a; })
+            : list.concat([rec]);
+        }, 'تم حفظ حساب ' + email).then(function (saved) {
+          if (!saved) return;
+          newAcctEmail.value = '';
+          newAcctName.value = '';
+          newAcctPin.value = '';
+        });
       });
 
       accountsList.addEventListener('click', function (e) {
         var btn = e.target.closest('[data-del-acct]');
         if (!btn) return;
         var email = btn.getAttribute('data-del-acct').toLowerCase();
-        state.accounts = state.accounts.filter(function (a) { return a.email.toLowerCase() !== email; });
-        pushAccountsToCloud();
-        renderAccountsList();
-        showToast('تم حذف الحساب');
+        changeAccounts(function (list) {
+          return list.filter(function (a) { return a.email.toLowerCase() !== email; });
+        }, 'تم حذف الحساب');
       });
 
       // Tabs
@@ -1753,27 +1851,30 @@
       baseDateInput.addEventListener('change', function () {
         if (baseDateInput.value) {
           state.baseDate = fromISODate(baseDateInput.value);
+          state.baseDateIsAuto = toISODate(state.baseDate) === toISODate(getTodayLocal());
           renderCalculation();
         }
       });
 
       resetTodayBtn.addEventListener('click', function () {
         state.baseDate = getTodayLocal();
+        state.baseDateIsAuto = true;
         renderCalculation();
         showToast('تم الضبط على تاريخ اليوم');
       });
 
       // Register item to active branch
       trackSelectedBtn.addEventListener('click', function () {
+        handleNewDay();
         var expiryDate = addDays(state.baseDate, state.days);
         var itemName = state.selectedProductId
           ? state.selectedName
           : (customItemNameInput.value.trim() || 'صنف (' + getDurationLabel(state.days) + ')');
 
         var list = getActiveTracked();
-        var existingIdx = list.findIndex(function (t) { return t.name === itemName; });
+        var existing = list.find(function (t) { return t.name === itemName; });
         var record = {
-          id: existingIdx >= 0 ? list[existingIdx].id : ('t_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+          id: existing ? existing.id : ('t_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
           name: itemName,
           days: state.days,
           startISO: toISODate(state.baseDate),
@@ -1782,17 +1883,13 @@
           updatedAt: Date.now()
         };
 
-        if (existingIdx >= 0) list[existingIdx] = record;
-        else list.unshift(record);
-
-        state.branchesData[state.activeBranchId] = list;
         if (!state.selectedProductId) customItemNameInput.value = '';
-        renderApp();
-        pushActiveBranchToCloud();
+        commitOps([createOp('upsert', record, getVersion(existing))]);
         showToast('تم تسجيل «' + itemName + '» في ' + getBranchName(state.activeBranchId));
       });
 
       copyResultBtn.addEventListener('click', function () {
+        handleNewDay();
         var expiryDate = addDays(state.baseDate, state.days);
         copyText('RVRS (' + getBranchName(state.activeBranchId) + ') | ' + selectedProductLabel.textContent + ' | EXP: ' + formatShortSlash(expiryDate), 'تم نسخ تاريخ الانتهاء');
       });
@@ -1807,17 +1904,17 @@
         var renewBtn = e.target.closest('[data-renew-id]');
         if (renewBtn) {
           var id = renewBtn.getAttribute('data-renew-id');
-          var list = getActiveTracked();
-          var item = list.find(function (t) { return t.id === id; });
+          var item = getActiveTracked().find(function (t) { return t.id === id; });
           if (item) {
             var today = getTodayLocal();
             var newExp = addDays(today, item.days);
-            item.startISO = toISODate(today);
-            item.expiryISO = toISODate(newExp);
-            item.by = state.user ? state.user.name : item.by;
-            item.updatedAt = Date.now();
-            renderApp();
-            pushActiveBranchToCloud();
+            var renewed = Object.assign({}, item, {
+              startISO: toISODate(today),
+              expiryISO: toISODate(newExp),
+              by: state.user ? state.user.name : item.by,
+              updatedAt: Date.now()
+            });
+            commitOps([createOp('upsert', renewed, getVersion(item))]);
             showToast('تم تجديد «' + item.name + '» — ينتهي ' + formatShortSlash(newExp));
           }
           return;
@@ -1825,12 +1922,11 @@
         var removeBtn = e.target.closest('[data-remove-id]');
         if (removeBtn) {
           var rid = removeBtn.getAttribute('data-remove-id');
-          var cur = getActiveTracked();
-          var removed = cur.find(function (t) { return t.id === rid; });
-          state.branchesData[state.activeBranchId] = cur.filter(function (t) { return t.id !== rid; });
-          renderApp();
-          pushActiveBranchToCloud();
-          if (removed) showToast('تمت إزالة «' + removed.name + '»');
+          var removed = getActiveTracked().find(function (t) { return t.id === rid; });
+          if (removed) {
+            commitOps([createOp('remove', removed, getVersion(removed))]);
+            showToast('تمت إزالة «' + removed.name + '»');
+          }
         }
       }
 
@@ -1852,9 +1948,10 @@
       });
 
       clearTrackedBtn.addEventListener('click', function () {
-        state.branchesData[state.activeBranchId] = [];
-        renderApp();
-        pushActiveBranchToCloud();
+        var list = getActiveTracked();
+        var question = 'مسح كل الأصناف المسجلة (' + list.length + ') في فرع ' + getBranchName(state.activeBranchId) + ' من كل الأجهزة؟ لا يمكن التراجع.';
+        if (!list.length || !window.confirm(question)) return;
+        commitOps(list.map(function (item) { return createOp('remove', item, getVersion(item)); }));
         showToast('تم مسح المسجل في ' + getBranchName(state.activeBranchId));
       });
 
@@ -1862,9 +1959,14 @@
         pullBranchData(false);
       });
 
-      window.addEventListener('focus', function () {
-        if (state.user) pullBranchData(true);
-      });
+      function handleReturnToApp() {
+        if (document.hidden) return;
+        handleNewDay();
+        if (state.user && syncCount === 0) pullBranchData(true);
+      }
+      window.addEventListener('focus', handleReturnToApp);
+      window.addEventListener('online', handleReturnToApp);
+      document.addEventListener('visibilitychange', handleReturnToApp);
 
       // Init
       syncAccountsFromCloud();
