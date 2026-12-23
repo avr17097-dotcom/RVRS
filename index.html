@@ -735,6 +735,7 @@
 
         <div class="header-actions">
           <button id="resetTodayBtn" type="button" class="hdr-btn hidden">اليوم</button>
+          <button id="changePinBtn" type="button" class="hdr-btn">الرقم السري</button>
           <button id="logoutBtn" type="button" class="hdr-btn danger">خروج</button>
         </div>
       </header>
@@ -903,10 +904,10 @@
             <option value="ops">أوبريشن مانجر (كل الفروع)</option>
           </select>
           <select id="newAcctBranch" class="select-input">
-            <option value="newgiza_garden">نيو جيزة جاردن</option>
-            <option value="newgiza_club">نيو جيزة كلوب</option>
-            <option value="newgiza_uni">نيو جيزة جامعة</option>
-            <option value="sodic">سوديك</option>
+            <option value="newgiza_garden">New Giza Garden</option>
+            <option value="newgiza_club">New Giza Club</option>
+            <option value="newgiza_uni">New Giza University</option>
+            <option value="sodic">Sodic</option>
           </select>
         </div>
         <div style="display:flex;gap:8px;margin-bottom:8px;">
@@ -916,6 +917,32 @@
       </form>
 
       <div id="accountsList" class="acct-list"></div>
+    </div>
+  </div>
+
+  <!-- Change own PIN (all users) -->
+  <div id="pinModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pinModalTitle">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3 id="pinModalTitle" class="modal-title">تغيير الرقم السري</h3>
+        <button id="closePinModalBtn" type="button" class="modal-close" aria-label="إغلاق">×</button>
+      </div>
+      <form id="pinForm">
+        <div class="field-group">
+          <label for="currentPin" class="field-label">الرقم السري الحالي</label>
+          <input id="currentPin" type="password" dir="ltr" required class="text-input font-latin" autocomplete="current-password" />
+        </div>
+        <div class="field-group">
+          <label for="newPin" class="field-label">الرقم السري الجديد (4 خانات على الأقل)</label>
+          <input id="newPin" type="password" dir="ltr" required class="text-input font-latin" autocomplete="new-password" />
+        </div>
+        <div class="field-group">
+          <label for="confirmPin" class="field-label">تأكيد الرقم السري الجديد</label>
+          <input id="confirmPin" type="password" dir="ltr" required class="text-input font-latin" autocomplete="new-password" />
+        </div>
+        <button type="submit" class="btn-primary">حفظ الرقم الجديد</button>
+        <div id="pinError" class="login-error hidden" role="alert"></div>
+      </form>
     </div>
   </div>
 
@@ -930,10 +957,10 @@
       var PRODUCTS = [{"id": "p1", "name": "لبن جهينة كامل الدسم", "days": 1}, {"id": "p2", "name": "لبن جهينة خالي الدسم", "days": 1}, {"id": "p3", "name": "لبن خالي اللاكتوز", "days": 1}, {"id": "p4", "name": "لبن مكثف", "days": 3}, {"id": "p5", "name": "لبن لوز", "days": 5}, {"id": "p6", "name": "لبن جوز الهند", "days": 5}, {"id": "p7", "name": "لبن شوفان", "days": 5}, {"id": "p8", "name": "فراوله كراش استربيرج", "days": 28}, {"id": "p9", "name": "باشون كراش استربيرج", "days": 28}, {"id": "p10", "name": "خوخ بيورية مونين", "days": 28}, {"id": "p11", "name": "ليتشي مونين", "days": 28}, {"id": "p12", "name": "بريكس فانليا", "days": 28}, {"id": "p13", "name": "بريكس باتر", "days": 28}, {"id": "p14", "name": "فانيليا شوجر فري مونين", "days": 90}, {"id": "p15", "name": "كرمل شوجر فري مونين", "days": 90}, {"id": "p16", "name": "زبده فول سوداني", "days": 30}, {"id": "p17", "name": "بركس وايت صوص", "days": 28}, {"id": "p18", "name": "بريكس شيري", "days": 14}, {"id": "p19", "name": "ايس كريم سوفت", "days": 3}, {"id": "p20", "name": "خوخ سيرب مونين", "days": 90}, {"id": "p21", "name": "جراندين سيرب مونين", "days": 90}, {"id": "p22", "name": "بلو كراسو سيرب مونين", "days": 90}, {"id": "p23", "name": "راسبري سيرب مونين", "days": 90}, {"id": "p24", "name": "وايت صوص دافنجي", "days": 90}, {"id": "p25", "name": "سولتد كراميل", "days": 28}, {"id": "p26", "name": "بريكس عسل سيرب", "days": 28}, {"id": "p27", "name": "فراوله بيورية مونين", "days": 28}, {"id": "p28", "name": "سيرب قرفه", "days": 28}, {"id": "p29", "name": "شوكيلت صوص", "days": 7}, {"id": "p30", "name": "فستق صوص", "days": 7}, {"id": "p31", "name": "كارميل صوص", "days": 7}, {"id": "p32", "name": "ماتشا", "days": 30}, {"id": "p33", "name": "فانيليا بودر", "days": 30}, {"id": "p34", "name": "عصير جهينة برتقال", "days": 5}, {"id": "p35", "name": "عصير جهينة أناناس", "days": 5}, {"id": "p36", "name": "عصير جهينة مانجو", "days": 5}, {"id": "p37", "name": "عسل اسكويزر", "days": 5}, {"id": "p38", "name": "عسل برطمان", "days": 30}, {"id": "p39", "name": "عصير ليمون", "days": 3}, {"id": "p40", "name": "سليز ليمون", "days": 1}, {"id": "p41", "name": "شوكولاته بودر", "days": 30}, {"id": "p42", "name": "نعناع", "days": 1}, {"id": "p43", "name": "ماء جوز هند", "days": 3}, {"id": "p44", "name": "كريمه الخفق", "days": 3}];
 
       var BRANCHES = [
-        { id: 'newgiza_garden', name: 'نيو جيزة جاردن' },
-        { id: 'newgiza_club',   name: 'نيو جيزة كلوب' },
-        { id: 'newgiza_uni',    name: 'نيو جيزة جامعة' },
-        { id: 'sodic',          name: 'سوديك' }
+        { id: 'newgiza_garden', name: 'New Giza Garden' },
+        { id: 'newgiza_club',   name: 'New Giza Club' },
+        { id: 'newgiza_uni',    name: 'New Giza University' },
+        { id: 'sodic',          name: 'Sodic' }
       ];
 
       var DEFAULT_ACCOUNTS = [
@@ -1155,6 +1182,15 @@
       var newAcctBranch = document.getElementById('newAcctBranch');
       var newAcctPin = document.getElementById('newAcctPin');
       var accountsList = document.getElementById('accountsList');
+
+      var changePinBtn = document.getElementById('changePinBtn');
+      var pinModal = document.getElementById('pinModal');
+      var closePinModalBtn = document.getElementById('closePinModalBtn');
+      var pinForm = document.getElementById('pinForm');
+      var currentPin = document.getElementById('currentPin');
+      var newPin = document.getElementById('newPin');
+      var confirmPin = document.getElementById('confirmPin');
+      var pinError = document.getElementById('pinError');
 
       var toastEl = document.getElementById('toast');
       var toastTimer = null;
@@ -1411,6 +1447,39 @@
         renderedDay = toISODate(today);
         if (state.baseDateIsAuto) state.baseDate = today;
         renderApp();
+      }
+
+      var MIN_PIN_LENGTH = 4;
+
+      // Change only the signed-in user's PIN, checked against the current cloud copy
+      function changeOwnPin(oldValue, newValue) {
+        var email = state.user.email.toLowerCase();
+        var failure = '';
+        var updated = null;
+        return updateCloud('/rvrs_accounts.json', function (data) {
+          var list = data === null ? state.accounts : normalizeList(data);
+          var mine = list.find(function (a) { return a.email.toLowerCase() === email; });
+          failure = '';
+          if (!mine || String(mine.pin) !== oldValue) {
+            failure = 'الرقم السري الحالي غير صحيح';
+            return undefined;
+          }
+          updated = Object.assign({}, mine, { pin: newValue });
+          return list.map(function (a) { return a === mine ? updated : a; });
+        }).then(function (list) {
+          if (failure) throw new Error(failure);
+          state.accounts = list;
+          state.user = updated;
+          saveLocalCaches();
+          try { localStorage.setItem(SESSION_KEY, JSON.stringify(updated)); } catch (e) {}
+        }).catch(function () {
+          throw new Error(failure || 'تعذر الحفظ على السحابة — لم يتغير الرقم السري، حاول مرة أخرى');
+        });
+      }
+
+      function showPinError(message) {
+        pinError.textContent = message;
+        pinError.classList.remove('hidden');
       }
 
       var pollTimer = null;
@@ -1791,6 +1860,33 @@
         changeAccounts(function (list) {
           return list.filter(function (a) { return a.email.toLowerCase() !== email; });
         }, 'تم حذف الحساب');
+      });
+
+      // Change own PIN
+      function closePinModal() {
+        pinForm.reset();
+        pinError.classList.add('hidden');
+        pinModal.classList.remove('open');
+      }
+
+      changePinBtn.addEventListener('click', function () { pinModal.classList.add('open'); });
+      closePinModalBtn.addEventListener('click', closePinModal);
+      pinModal.addEventListener('click', function (e) {
+        if (e.target === pinModal) closePinModal();
+      });
+
+      pinForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var oldValue = currentPin.value.trim();
+        var newValue = newPin.value.trim();
+        pinError.classList.add('hidden');
+        if (newValue.length < MIN_PIN_LENGTH) return showPinError('الرقم الجديد لازم يكون 4 خانات على الأقل');
+        if (newValue !== confirmPin.value.trim()) return showPinError('تأكيد الرقم السري غير مطابق');
+        if (newValue === oldValue) return showPinError('الرقم الجديد لازم يكون مختلف عن الحالي');
+        changeOwnPin(oldValue, newValue).then(function () {
+          closePinModal();
+          showToast('تم تغيير الرقم السري');
+        }).catch(function (err) { showPinError(err.message); });
       });
 
       // Tabs
